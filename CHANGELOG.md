@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Read UCSC and RSEM versions from installed package metadata in both Conda environments and containers; report unknown if metadata is unavailable.
+
 - Preserve conflicting versions and repeated task records; publish task-level JSON provenance alongside the software table.
 
 - Preserve emitted UCSC versions in the software table and protocol instead of forcing 469.

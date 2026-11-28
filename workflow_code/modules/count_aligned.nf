@@ -31,8 +31,7 @@ process COUNT_ALIGNED {
       ${ meta.id }${ params.assay_suffix }
 
     echo '"${task.process}":' > versions.yml
-    # RSEM version reporting is broken in RSEM 1.3.3...
-    #echo "    rsem: \$(rsem-calculate-expression --version | sed 's/Current version: RSEM v//')" >> versions.yml
-    echo "    rsem: 1.3.3" >> versions.yml
+    reported_version=\$(installed_package_version.sh rsem rsem-calculate-expression)
+    echo "    rsem: \$reported_version" >> versions.yml
     """
 }

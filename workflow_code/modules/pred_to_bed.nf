@@ -18,6 +18,7 @@ process PRED_TO_BED {
     genePredToBed ${ genome_pred } ${ genome_pred.baseName }.bed
 
     echo '"${task.process}":' > versions_genePredToBed.yml
-    echo "    genePredToBed: ${params.ucsc_version ?: '469'}" >> versions_genePredToBed.yml
+    reported_version=\$(installed_package_version.sh ucsc-genepredtobed genePredToBed)
+    echo "    genePredToBed: \$reported_version" >> versions_genePredToBed.yml
     """
 }
