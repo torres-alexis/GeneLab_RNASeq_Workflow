@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Preserve emitted UCSC versions in the software table and protocol instead of forcing 469.
+
 - Include Click and tabulate in the core Conda environment so software-version reports can be generated.
 
 ## [2.1.1](https://github.com/nasa/GeneLab_RNASeq_Workflow/tree/v2.1.1) - 2026-11-13

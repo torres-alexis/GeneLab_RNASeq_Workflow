@@ -146,13 +146,6 @@ def main(versions_json_path: Path, output_path: Path, assay: str = 'rnaseq', wor
                         if compare_versions(ver_str, existing) or prefer_more_precise_representation(ver_str, existing):
                             processed_versions[normalized_name] = ver_str
     
-    # Force gtfToGenePred and genePredToBed to version 469 IF they are present
-    if "gtfToGenePred" in processed_versions:
-        processed_versions["gtfToGenePred"] = "469"
-    if "genePredToBed" in processed_versions:
-        processed_versions["genePredToBed"] = "469"
-    
-
     results = []
     for program, ver in processed_versions.items():
         results.append({
