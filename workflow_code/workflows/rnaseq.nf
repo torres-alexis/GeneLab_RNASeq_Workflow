@@ -617,6 +617,7 @@ workflow RNASEQ {
                 ch_meta.map { meta -> meta.organism_sci },
                 ercc_notebook
             )
+            ch_versions = ch_versions.mix(ERCC_ANALYSIS.out.versions)
             ch_published = ch_published.mix( pub(
                 ERCC_ANALYSIS.out.notebook.mix(ERCC_ANALYSIS.out.html).mix(ERCC_ANALYSIS.out.error).mix(ERCC_ANALYSIS.out.tables),
                 ch_root, 'ERCC_Analysis'
