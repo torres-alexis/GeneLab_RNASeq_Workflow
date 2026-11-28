@@ -18,7 +18,6 @@ from pathlib import Path
 import json
 import yaml
 import pandas as pd
-from packaging import version
 
 CONFIG = {
     "rnaseq": [
@@ -58,19 +57,6 @@ CONFIG = {
     ]
 }
 
-class NumericAsStringSafeLoader(yaml.SafeLoader):
-    """YAML loader that does NOT coerce ints/floats; numeric-looking scalars stay as strings."""
-
-
-# Remove implicit resolvers for ints and floats so they get loaded as strings
-for ch, resolvers in list(NumericAsStringSafeLoader.yaml_implicit_resolvers.items()):
-    NumericAsStringSafeLoader.yaml_implicit_resolvers[ch] = [
-        (tag, regexp)
-        for tag, regexp in resolvers
-        if tag not in ("tag:yaml.org,2002:int", "tag:yaml.org,2002:float")
-    ]
-
-
 class QuotedStringDumper(yaml.SafeDumper):
     """YAML dumper that always quotes strings to avoid downstream numeric coercion."""
 
@@ -90,62 +76,34 @@ def normalize_name(name: str, known_names: list) -> str:
     print(f"Warning: Unknown software detected: {name}")
     return name
 
-def compare_versions(v1, v2):
-    """Safely compare version strings"""
-    try:
-        return version.parse(str(v1)) > version.parse(str(v2))
-    except version.InvalidVersion:
-        # Fallback for non-standard version strings
-        return str(v1) > str(v2)
-
-
-def prefer_more_precise_representation(new_version: str, existing_version: str) -> bool:
-    """When two versions are equal numerically, prefer the one with more precision (e.g., 1.30 vs 1.3).
-
-    Returns True if new_version should replace existing_version based on precision of representation.
-    """
-    try:
-        if version.parse(new_version) == version.parse(existing_version):
-            # Compare count of digits to keep representations like 3.20 instead of 3.2
-            new_digits = len(re.sub(r"\D", "", new_version))
-            existing_digits = len(re.sub(r"\D", "", existing_version))
-            if new_digits != existing_digits:
-                return new_digits > existing_digits
-            # If digit-count ties, prefer longer string (e.g., 1.0.0 vs 1.0)
-            return len(new_version) > len(existing_version)
-    except version.InvalidVersion:
-        # If parsing fails for either, fall back to string length heuristic
-        if new_version == existing_version:
-            return False
-        return len(new_version) > len(existing_version)
-    return False
-
 def main(versions_json_path: Path, output_path: Path, assay: str = 'rnaseq', workflow: str = None, workflow_version: str = None):
     software_urls = {name: url for name, url in CONFIG[assay]}
     known_names = CONFIG[assay]
     
-    processed_versions = {}
-    
-    # Add workflow version if provided
+    observed = {}
+    records = []
     if workflow and workflow_version:
-        processed_versions[workflow] = workflow_version
-    
-    with versions_json_path.open() as f:
-        data = yaml.load(f, Loader=NumericAsStringSafeLoader)
-        # Flatten nested structure
-        for task_info in data.values():
-            if isinstance(task_info, dict):
-                for software, ver in task_info.items():
-                    normalized_name = normalize_name(software, known_names)
-                    # Strip quotes and convert to string
-                    ver_str = str(ver).strip("'\"")
-                    if normalized_name not in processed_versions:
-                        processed_versions[normalized_name] = ver_str
-                    else:
-                        existing = processed_versions[normalized_name]
-                        if compare_versions(ver_str, existing) or prefer_more_precise_representation(ver_str, existing):
-                            processed_versions[normalized_name] = ver_str
-    
+        observed[workflow] = {workflow_version}
+
+    # Node pairs retain repeated task keys from concatenated version files.
+    with versions_json_path.open() as stream:
+        document = yaml.compose(stream)
+    if not isinstance(document, yaml.MappingNode):
+        raise ValueError('Expected task-to-software version mappings')
+    for task, packages in document.value:
+        if not isinstance(packages, yaml.MappingNode):
+            raise ValueError(f'Expected package mapping for {task.value}')
+        for software, value in packages.value:
+            if not isinstance(value, yaml.ScalarNode) or value.tag == 'tag:yaml.org,2002:null':
+                raise ValueError(f'Missing or non-scalar version for {software.value}')
+            name = normalize_name(software.value, known_names)
+            observed.setdefault(name, set()).add(value.value)
+            record = {'task': task.value, 'program': name, 'version': value.value}
+            if record not in records:
+                records.append(record)
+    processed_versions = {name: '; '.join(sorted(values)) for name, values in observed.items()}
+    output_path.with_suffix('.json').write_text(json.dumps(records, indent=2) + '\n')
+
     results = []
     for program, ver in processed_versions.items():
         results.append({

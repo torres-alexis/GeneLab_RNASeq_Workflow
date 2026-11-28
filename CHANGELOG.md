@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Preserve conflicting versions and repeated task records; publish task-level JSON provenance alongside the software table.
+
 - Preserve emitted UCSC versions in the software table and protocol instead of forcing 469.
 
 - Include Click and tabulate in the core Conda environment so software-version reports can be generated.
