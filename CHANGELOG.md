@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] — 2.1.2
+
+### Added
+
+- Add a Conda profile, per-tool environments, and a local environment setup helper.
+- Support UCSC 469 on Linux and native UCSC 482 on macOS, with synthetic output-equivalence checks.
+
+### Fixed
+
+- Include Click and tabulate in the core Conda environment so software-version reports can be generated.
+
 ## [2.1.1](https://github.com/nasa/GeneLab_RNASeq_Workflow/tree/v2.1.1) - 2026-11-13
 
 ### Added
