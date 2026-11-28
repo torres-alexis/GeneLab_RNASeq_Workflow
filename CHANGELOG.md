@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Add a Conda profile, per-tool environments, and a local environment setup helper.
-- Support UCSC 469 on Linux and native UCSC 482 on macOS, with synthetic output-equivalence checks.
+- Support UCSC 469 on Linux and native UCSC 482 on macOS, validated with synthetic output comparisons.
 
 ### Fixed
 

@@ -76,7 +76,6 @@ before treating versions 469 and 482 as analytically equivalent.
 - Both Linux UCSC 469 packages resolved and installed through Conda. Their binaries
   completed a synthetic one-exon GTF → genePred → BED conversion in the local
   Linux/amd64 runtime with networking disabled.
-- Installer tests: `python -B -m unittest discover -s tests -p test_conda_setup.py -v`.
 
 These checks cover environment installation and activation, not a full RNA-seq
 workflow run or analytical equivalence of UCSC 469 and 482.
