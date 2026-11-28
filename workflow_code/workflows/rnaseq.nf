@@ -630,7 +630,7 @@ workflow RNASEQ {
             ch_published = ch_published.mix( pub(ANNOTATE_DGE_TABLE.out.dge_table, ch_root, '05-DESeq2_DGE') )
         } else {
             EXTRACT_RRNA( organism_sci, genome_references | map { refs -> refs[1] } )
-            if ( params.drop_unalignable.toString().toBoolean() && !microbes && ep in ['raw_reads', 'trimmed_reads', 'bam_files'] ) {
+            if ( params.drop_unalignable && !microbes && ep in ['raw_reads', 'trimmed_reads', 'bam_files'] ) {
                 FILTER_UNALIGNABLE( runsheet_path, count_mqc_data )
                 dge_runsheet = FILTER_UNALIGNABLE.out.runsheet
                 dropped_unalignable = FILTER_UNALIGNABLE.out.dropped

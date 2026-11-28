@@ -18,7 +18,7 @@ process GENERATE_PROTOCOL {
         def ref_version = reference_version ? "--reference_version ${reference_version}" : ''
         def assay_suffix_arg = params.assay_suffix ? "--assay_suffix ${params.assay_suffix}" : ''
         def dropped_arg = dropped_unalignable ? "--dropped_unalignable ${dropped_unalignable}" : ''
-        def drop_on = params.drop_unalignable.toString().toBoolean() && params.mode != 'microbes' && params.entry_point in ['raw_reads', 'trimmed_reads', 'bam_files']
+        def drop_on = params.drop_unalignable && params.mode != 'microbes' && params.entry_point in ['raw_reads', 'trimmed_reads', 'bam_files']
 
         """
         generate_protocol.py \
