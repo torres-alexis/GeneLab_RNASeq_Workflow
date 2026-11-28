@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Capture STAR, Bowtie2, and RSEM versions for newly built indexes. Existing cached indexes without metadata remain reusable without inventing their build versions.
+
 - Include ERCC Python and R package versions in the software report.
 
 - Read UCSC and RSEM versions from installed package metadata in both Conda environments and containers; report unknown if metadata is unavailable.

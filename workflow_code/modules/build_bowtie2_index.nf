@@ -13,6 +13,7 @@ process BUILD_BOWTIE2_INDEX {
 
   output:
     path("bowtie2/"), emit: index_dir
+    path("versions_bowtie2_index.yml"), optional: true, emit: versions
 
   script:
     """
@@ -23,7 +24,8 @@ process BUILD_BOWTIE2_INDEX {
       -f ${ genome_fasta } \
       bowtie2/${ genome_fasta.baseName }
 
-    # echo '"${task.process}":' > versions.yml
-    # echo "    bowtie2: \$(bowtie2 --version | head -n1 | awk '{print \$3}')" >> versions.yml
+    reported_version=\$(bowtie2-build --version | head -n1 | awk '{print \$3}')
+    echo '"${task.process}":' > versions_bowtie2_index.yml
+    echo "    bowtie2: \$reported_version" >> versions_bowtie2_index.yml
     """
 }

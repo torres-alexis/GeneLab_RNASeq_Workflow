@@ -15,6 +15,7 @@ process BUILD_STAR_INDEX {
 
   output:
     path("${ genome_fasta.baseName }_RL-${ max_read_length.toInteger() }"), emit: index_dir
+    path("versions_star_index.yml"), optional: true, emit: versions
     //path("${ genome_fasta.baseName }_RL-${ max_read_length.toInteger() }/genomeParameters.txt") // Check for completion, only successful builds should generate this file, this is required as the process error is NOT currently used to raised an exception in the python wrapper.
 
   script:
@@ -50,5 +51,8 @@ process BUILD_STAR_INDEX {
     --genomeFastaFiles ${ genome_fasta } \
     --sjdbGTFfile ${ genome_gtf } \
     --sjdbOverhang ${ max_read_length.toInteger() - 1 }
+    reported_version=\$(STAR --version)
+    echo '"${task.process}":' > versions_star_index.yml
+    echo "    star: \$reported_version" >> versions_star_index.yml
     """
 }
