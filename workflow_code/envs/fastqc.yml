@@ -1,0 +1,7 @@
+name: rnaseq_fastqc
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - fastqc=0.12.1

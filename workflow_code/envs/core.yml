@@ -1,0 +1,19 @@
+name: rnaseq_core
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python=3.11
+  - pandas=2.2.3
+  - numpy<2
+  - pyyaml=6
+  - requests>=2.32.3
+  - packaging
+  - wget
+  - awscli
+  - unzip
+  - zip
+  - gzip
+  - coreutils
+  - gawk

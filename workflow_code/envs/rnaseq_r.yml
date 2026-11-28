@@ -1,0 +1,18 @@
+name: rnaseq_rnaseq_r
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - r-base=4.4
+  - bioconductor-deseq2=1.46.0
+  - bioconductor-tximport
+  - bioconductor-biocparallel
+  - r-tidyverse=2.0.0
+  - r-rmarkdown
+  - r-knitr
+  - r-yaml
+  - r-biocmanager
+  - r-matrixstats
+  - pandoc
+  - bioconductor-data-packages=20260207=hdfd78af_1

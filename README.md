@@ -545,3 +545,9 @@ Alexis Torres
 
 **Contributors:**\
 Crystal Han   
+
+## Local Conda environments
+
+Use `-profile local,conda` for per-module Conda environments. See
+[the Conda setup guide](workflow_code/envs/README.md) for local installation,
+module mappings, and using preinstalled environments.
