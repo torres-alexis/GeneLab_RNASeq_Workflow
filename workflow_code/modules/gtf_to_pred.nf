@@ -18,6 +18,6 @@ process GTF_TO_PRED {
     gtfToGenePred -geneNameAsName2 -ignoreGroupsWithoutExons ${ genome_gtf } ${ genome_gtf }.genePred
 
     echo '"${task.process}":' > versions_gtfToGenePred.yml
-    echo "    gtfToGenePred: 469" >> versions_gtfToGenePred.yml
+    echo "    gtfToGenePred: ${params.ucsc_version ?: '469'}" >> versions_gtfToGenePred.yml
     """
 }
