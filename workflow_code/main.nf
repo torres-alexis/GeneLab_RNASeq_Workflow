@@ -83,6 +83,24 @@ workflow {
         }
     publish:
         published = ch_pub
+    onComplete:
+        if (!params.help && !params.helpFull && !params.version && !workflow.preview) {
+            def ignored = workflow.stats.ignoredCount
+            def status = !workflow.success || (workflow.failOnIgnore && ignored > 0)
+                ? 'FAILED'
+                : ignored > 0 ? 'COMPLETED WITH IGNORED TASK FAILURES' : 'COMPLETED'
+            def execution = params.stage_only ? 'staging' : params.post_processing ? 'post-processing' : 'analysis'
+            println """
+${workflow.manifest.name} execution summary
+Execution status: ${status}
+Run name: ${workflow.runName}
+Execution: ${execution}${workflow.stubRun ? ' (stub run)' : ''}
+Entry point: ${params.entry_point}
+Duration: ${workflow.duration}
+Output directory: ${workflow.outputDir}
+Ignored task failures: ${ignored}
+""".stripIndent()
+        }
 }
 
 output {
