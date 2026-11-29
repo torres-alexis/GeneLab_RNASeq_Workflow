@@ -1,10 +1,14 @@
 process BUILD_STAR_INDEX {
   // Builds STAR index, this is ercc-spike-in, organism, read length and ensembl version specific
   tag "Refs: ${ genome_fasta }, ${ genome_gtf }, Source: ${reference_source}${reference_source.toLowerCase().contains('ensembl') ? ', Version: ' + reference_version : ''}, MaxReadLength: ${ max_read_length }${ params.genome_subsample ? ', GenomeSubsample: ' + params.genome_subsample : ''}"
-  storeDir "${ derived_store_path }/STAR_Indices/${ reference_source }/${reference_source.toLowerCase().contains('ensembl') ? reference_version + '/' : ''}${ meta.organism_sci }/RL-${ max_read_length.toInteger() }"
+
+  // Validate the shared store on every run, including -resume.
+  cache false
+  stageInMode 'symlink'
+  stageOutMode 'move'
 
   input:
-    val(derived_store_path)
+    path(derived_store_path, stageAs: '_index_cache')
     val(organism_sci)
     val(reference_source)
     val(reference_version)
@@ -14,11 +18,15 @@ process BUILD_STAR_INDEX {
 
 
   output:
-    path("${ genome_fasta.baseName }_RL-${ max_read_length.toInteger() }"), emit: index_dir
-    //path("${ genome_fasta.baseName }_RL-${ max_read_length.toInteger() }/genomeParameters.txt") // Check for completion, only successful builds should generate this file, this is required as the process error is NOT currently used to raised an exception in the python wrapper.
+    path('index'), emit: index_dir
 
   script:
+    def runtime = (task.container ?: task.conda ?: 'local').toString()
+    def runtimeArg = "'" + runtime.replace("'", "'\"'\"'") + "'"
     """
+    cat > .build-index.sh <<'BUILD_INDEX'
+    set -euo pipefail
+
     #################################################
     # Determine genomeSAindexNbases as per manual:
     # 
@@ -28,7 +36,7 @@ process BUILD_STAR_INDEX {
     # For small genomes, the parameter --genomeSAindexNbases must be scaled down to min(14, log2(GenomeLength)/2 - 1). 
     #################################################
     min() {
-        printf "%s\n" "\${@:2}" | sort "\$1" | head -n1
+        printf "%s\\n" "\${@:2}" | sort "\$1" | head -n1
     }
 
     # Get bases in the fasta file
@@ -42,13 +50,15 @@ process BUILD_STAR_INDEX {
     COMPUTED_GenomeSAindexNbases=\$(min -g 14 \$COMPUTED_GenomeSAindexNbases)
 
 
-    STAR --runThreadN ${task.cpus} \
+    STAR --runThreadN "\$1" \
     --runMode genomeGenerate \
-    --limitGenomeGenerateRAM ${ task.memory.toBytes() - 100000000 } \
+    --limitGenomeGenerateRAM "\$2" \
     --genomeSAindexNbases \$COMPUTED_GenomeSAindexNbases \
-    --genomeDir ${ genome_fasta.baseName }_RL-${ max_read_length.toInteger() } \
+    --genomeDir index \
     --genomeFastaFiles ${ genome_fasta } \
     --sjdbGTFfile ${ genome_gtf } \
     --sjdbOverhang ${ max_read_length.toInteger() - 1 }
+    BUILD_INDEX
+    validated_index_cache.sh _index_cache star ${genome_fasta} ${genome_gtf} ${runtimeArg} .build-index.sh ${task.cpus} ${task.memory.toBytes() - 100000000}
     """
 }

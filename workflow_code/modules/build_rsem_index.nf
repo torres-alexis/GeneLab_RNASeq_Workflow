@@ -1,10 +1,14 @@
 process BUILD_RSEM_INDEX {
   // Builds RSEM index, this is ercc-spike-in, organism, and ensembl version specific
   tag "Refs: ${ genome_fasta }, ${ genome_gtf }, Source: ${reference_source}${reference_source.toLowerCase().contains('ensembl') ? ', Version: ' + reference_version : ''}${ params.genome_subsample ? ', GenomeSubsample: ' + params.genome_subsample : ''}"
-  storeDir "${ derived_store_path }/RSEM_Indices/${ reference_source }/${reference_source.toLowerCase().contains('ensembl') ? reference_version + '/' : ''}${ meta.organism_sci }"
+
+  // Validate the shared store on every run, including -resume.
+  cache false
+  stageInMode 'symlink'
+  stageOutMode 'move'
 
   input:
-    val(derived_store_path)
+    path(derived_store_path, stageAs: '_index_cache')
     val(organism_sci)
     val(reference_source)
     val(reference_version)
@@ -12,20 +16,21 @@ process BUILD_RSEM_INDEX {
     val(meta)
 
   output:
-    path("${ genome_fasta.baseName }"), emit: index_dir
-    //path("${ genome_fasta.baseName }/${ organism_str }.grp") // to ensure check expected file contents exist
-    //path("versions.yml"), emit: versions
-
+    path('index'), emit: index_dir
 
   script:
     // e.g. 'mus_musculus' should become 'Mmus'
     organism_str = "${ meta.organism_sci.substring(0,1).toUpperCase() }${ meta.organism_sci.split('_')[1].substring(0,3).toLowerCase() }"
+    def runtime = (task.container ?: task.conda ?: 'local').toString()
+    def runtimeArg = "'" + runtime.replace("'", "'\"'\"'") + "'"
     """
-    mkdir  ${ genome_fasta.baseName }
-    rsem-prepare-reference --gtf ${ genome_gtf } ${ genome_fasta } ${ genome_fasta.baseName }/${ organism_str }
+    cat > .build-index.sh <<'BUILD_INDEX'
+    set -euo pipefail
 
-    #echo '"${task.process}":' > versions.yml
-    #echo "    rsem: \$(rsem-calculate-expression --version | sed -e 's/Current version: RSEM v//g')" >> versions.yml
+    mkdir  index
+    rsem-prepare-reference --gtf ${ genome_gtf } ${ genome_fasta } index/${ organism_str }
+
+    BUILD_INDEX
+    validated_index_cache.sh _index_cache rsem ${genome_fasta} ${genome_gtf} ${runtimeArg} .build-index.sh
     """
-
 }

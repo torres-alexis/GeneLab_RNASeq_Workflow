@@ -208,6 +208,20 @@ workflow RNASEQ {
         ercc_notebook = "${projectDir}/bin/combined_ercc_analysis.ipynb"
         ch_multiqc_config = params.multiqc_config ? channel.fromPath( params.multiqc_config ) : channel.fromPath("NO_FILE")
 
+        if ( ep in ['raw_reads', 'trimmed_reads'] || (!microbes && ep == 'bam_files') ) {
+            derived_store_path.map { root ->
+                def cacheRoot = file("${root}/ValidatedIndices/v1")
+                if (cacheRoot.toUri().scheme != 'file') {
+                    error 'Validated index caching requires a local or shared filesystem'
+                }
+                cacheRoot.mkdirs()
+                if (!cacheRoot.isDirectory()) {
+                    error "Cannot create validated index store: ${cacheRoot}"
+                }
+                cacheRoot
+            }.set { validated_index_store }
+        }
+
         println "Entry point: '${ep}' mode: '${params.mode}'"
         if ( microbes && ep == 'genes_results' ) {
             error "entry_point 'genes_results' is eukaryotic-only (RSEM). Use counts_table for microbes."
@@ -460,7 +474,7 @@ workflow RNASEQ {
             trimmed_mqc_zip = TRIMMED_READS_MULTIQC.out.zipped_data
 
             if ( microbes ) {
-                BUILD_BOWTIE2_INDEX( derived_store_path, organism_sci, reference_source, reference_version, genome_references, ch_meta )
+                BUILD_BOWTIE2_INDEX( validated_index_store, organism_sci, reference_source, reference_version, genome_references, ch_meta )
                 ALIGN_BOWTIE2( trimmed_reads, BUILD_BOWTIE2_INDEX.out.index_dir.first() )
                 SAM_TO_BAM( ALIGN_BOWTIE2.out.sam )
                 SORT_AND_INDEX_BAM( SAM_TO_BAM.out.bam )
@@ -477,7 +491,7 @@ workflow RNASEQ {
                     .mix( pub_by_meta(SORT_AND_INDEX_BAM.out.sorted_bam, ch_root, '02-Bowtie2_Alignment') )
                     .mix( pub_mqc(ALIGN_MULTIQC.out, ch_root, '02-Bowtie2_Alignment/MultiQC_Reports') )
             } else {
-                BUILD_STAR_INDEX( derived_store_path, organism_sci, reference_source, reference_version, genome_references, ch_meta, max_read_length )
+                BUILD_STAR_INDEX( validated_index_store, organism_sci, reference_source, reference_version, genome_references, ch_meta, max_read_length )
                 ALIGN_STAR( trimmed_reads, BUILD_STAR_INDEX.out.index_dir.first() )
                 SORT_AND_INDEX_BAM( ALIGN_STAR.out.bam )
                 ALIGN_MULTIQC( samples_txt, ALIGN_STAR.out.alignment_logs | collect, ch_multiqc_config, "align_")
@@ -562,7 +576,7 @@ workflow RNASEQ {
                 }
 
                 def tx_bam = ep == 'bam_files' ? (strandedness_set() ? STAGE.out.bam_files : paired_counting_bams) : bam_to_transcriptome
-                BUILD_RSEM_INDEX( derived_store_path, organism_sci, reference_source, reference_version, genome_references, ch_meta )
+                BUILD_RSEM_INDEX( validated_index_store, organism_sci, reference_source, reference_version, genome_references, ch_meta )
                 COUNT_ALIGNED( tx_bam, BUILD_RSEM_INDEX.out.index_dir.first(), strandedness )
                 genes_results = COUNT_ALIGNED.out.genes_results
                 rsem_counts = COUNT_ALIGNED.out.counts | map { row -> row[1] } | collect
