@@ -157,6 +157,10 @@ def _run_cell(kc, code, timeout):
 
 def execute_notebook(nb_path, out_path, ctx, timeout=600):
     nb = json.loads(Path(nb_path).read_text(encoding="utf-8"))
+    for cell in nb.get("cells", []):
+        if cell.get("cell_type") == "code":
+            cell["outputs"] = []
+            cell["execution_count"] = None
     kernel = PY_KERNEL
     km = kc = None
     current = None
