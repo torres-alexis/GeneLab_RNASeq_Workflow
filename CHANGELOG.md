@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Replace the `--force_single_end` Boolean with `R1`/`R2` read selection; default to `null` to preserve the input read layout.
 - Rename `--runsheet_path` and `--isa_archive_path` to `--runsheet` and `--isa_archive`.
 - Require Nextflow 26.04 or later.
 - Replace `-entry STAGE_ONLY` and `-entry POST_PROCESSING` with `--stage_only` and `--post_processing`. Stage-only supports every entry point.

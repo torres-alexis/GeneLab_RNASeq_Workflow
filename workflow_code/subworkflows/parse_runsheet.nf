@@ -118,10 +118,14 @@ def table_path_from_row(LinkedHashMap row, String type) {
     spec?.table ? require_col(row, spec.table, type) : null
 }
 
-def mutate_to_single_end(sample) {
+def mutate_to_single_end(sample, read_choice) {
+    if (read_choice == 'R2' && !sample[0].paired_end) {
+        error "Cannot use --force_single_end R2 for sample '${sample[0].id}' because it is single-end."
+    }
     def new_meta = sample[0].clone()
     new_meta.paired_end = false
-    return [new_meta, [sample[1][0]]]
+    def chosen_read = read_choice == 'R1' ? sample[1][0] : sample[1][1]
+    return [new_meta, [chosen_read]]
 }
 
 process TRUNCATE_RUNSHEET {
@@ -166,7 +170,7 @@ workflow PARSE_RUNSHEET {
         ch_samples = ch_rows
             | map { row, parse_type ->
                 def item = get_runsheet_paths(row, parse_type)
-                (params.force_single_end && (parse_type == 'raw' || parse_type == 'trimmed')) ? mutate_to_single_end(item) : item
+                (params.force_single_end && (parse_type == 'raw' || parse_type == 'trimmed')) ? mutate_to_single_end(item, params.force_single_end) : item
             }
 
         ch_samples

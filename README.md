@@ -313,7 +313,7 @@ nextflow run NF_RCP_2.1.1/main.nf \
 
 * `--outdir` - specifies the base directory where the output directory will be created (type: string, default: ".")  
 
-* `--force_single_end` - forces the analysis to use single end processing; for paired end datasets, this means only R1 is used; for single end datasets, this should have no effect (type: boolean, default: false)  
+* `--force_single_end` - Force single-end mode by specifying which read to use (type: string, options: "R1" or "R2", default: null)
 
 * `--reference_store_path` - Specifies the path to the directory used to store the reference fasta and gtf files (type: string, default: "./References")
 
