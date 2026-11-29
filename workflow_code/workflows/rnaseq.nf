@@ -236,6 +236,7 @@ workflow RNASEQ {
             samples | first | map { meta, _files -> meta } | set { ch_meta }
         }
         ch_meta | map { meta -> meta.organism_sci } | set { organism_sci }
+        ch_ercc_meta = ch_meta.filter { meta -> meta.has_ercc }
 
         if ( is_remote_uri(params.reference_table) ) {
             FETCH_ANNOTATIONS_TABLE( annotations_csv_url_string )
@@ -333,9 +334,12 @@ workflow RNASEQ {
                 genome_references_pre_subsample | flatten | toList | set { genome_references_pre_ercc }
             }
 
-            DOWNLOAD_ERCC( ch_meta.map { meta -> meta.has_ercc }, reference_store_path ).ifEmpty([file("ERCC92.fa"), file("ERCC92.gtf")]) | set { ch_maybe_ercc_refs }
-            CONCAT_ERCC( reference_store_path, organism_sci, reference_source, reference_version, genome_references_pre_ercc, ch_maybe_ercc_refs, ch_meta.map { meta -> meta.has_ercc } )
-                .ifEmpty { genome_references_pre_ercc.value } | first | set { genome_references }
+            DOWNLOAD_ERCC( reference_store_path.combine(ch_ercc_meta).map { store, _meta -> store } )
+            CONCAT_ERCC( reference_store_path, organism_sci, reference_source, reference_version, genome_references_pre_ercc, DOWNLOAD_ERCC.out )
+                .mix(genome_references_pre_ercc
+                    .combine(ch_meta.filter { meta -> !meta.has_ercc })
+                    .map { fasta, gtf, _meta -> tuple(fasta, gtf) })
+                .first().set { genome_references }
 
             if ( ep in ['raw_reads', 'trimmed_reads', 'bam_files'] ) {
                 GTF_TO_PRED(
@@ -502,7 +506,7 @@ workflow RNASEQ {
 
             GENEBODY_COVERAGE( sorted_bam, genome_bed )
             INFER_EXPERIMENT( sorted_bam, genome_bed )
-            INNER_DISTANCE( sorted_bam, genome_bed, max_read_length )
+            INNER_DISTANCE( sorted_bam.filter { meta, _bam, _bai -> meta.paired_end }, genome_bed, max_read_length )
             READ_DISTRIBUTION( sorted_bam, genome_bed )
 
             infer_expt_out = INFER_EXPERIMENT.out.log | map { row -> row[1] } | collect
@@ -609,12 +613,11 @@ workflow RNASEQ {
 
         if ( !microbes && ep != 'dge_table' ) {
             ERCC_ANALYSIS(
-                ch_meta.map { meta -> meta.has_ercc },
                 STAGE.out.glds_accession.ifEmpty( params.accession ?: '' ),
                 runsheet_path,
                 channel.value( params.assay_suffix ),
                 ercc_counts,
-                ch_meta.map { meta -> meta.organism_sci },
+                ch_ercc_meta.map { meta -> meta.organism_sci },
                 ercc_notebook
             )
             ch_published = ch_published.mix( pub(

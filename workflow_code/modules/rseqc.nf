@@ -55,9 +55,6 @@ process INNER_DISTANCE {
     tuple val(meta), path("${ meta.id }.inner_distance_freq.txt"), emit: log
     path("versions.yml"), emit: versions
 
-  when:
-    meta.paired_end
-
   script:
     
     """    

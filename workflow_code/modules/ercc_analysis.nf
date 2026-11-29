@@ -1,6 +1,5 @@
 process ERCC_ANALYSIS {
     input:
-        val(has_ercc)
         val(accession)
         path(runsheet)
         val(assay_suffix)
@@ -15,9 +14,6 @@ process ERCC_ANALYSIS {
         path("ERCC_analysis${params.assay_suffix}.html"), optional: true, emit: html
         path("ERCC_analysis"), optional: true, emit: tables
         path("ERCC_analysis_error${params.assay_suffix}.txt"), optional: true, emit: error
-
-    when:
-        has_ercc
 
     script:
         def org = organism.toString().replaceAll(" ", "_").toLowerCase()

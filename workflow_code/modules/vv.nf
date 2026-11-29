@@ -8,9 +8,6 @@ process VV_FASTQ {
   output:
     path("*.vv_fastq.tsv"), emit: report
 
-  when:
-    !params.skip_vv
-
   script:
     """
     vv_check_fastq.sh "${fastq.toString()}" > "${fastq.name}.vv_fastq.tsv"
