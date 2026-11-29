@@ -177,7 +177,7 @@ workflow STAGE {
                 COPY_DGE_TABLE( file(params.dge_table_path) )
                 dge_table = COPY_DGE_TABLE.out.dge_table
             }
-            if (params.stage_only?.toString()?.toBoolean()) {
+            if (params.stage_only) {
                 published = published.mix( pub(dge_table, ch_root, '05-DESeq2_DGE') )
             }
         } else if ( ep == 'raw_reads' ) {
@@ -228,7 +228,7 @@ workflow STAGE {
             FETCH_DGE_TABLE(ch_dge.remote)
             COPY_DGE_TABLE(ch_dge.local.map { p -> file(p) })
             dge_table = FETCH_DGE_TABLE.out.dge_table.mix( COPY_DGE_TABLE.out.dge_table )
-            if (params.stage_only?.toString()?.toBoolean()) {
+            if (params.stage_only) {
                 published = published.mix( pub(dge_table, ch_root, '05-DESeq2_DGE') )
             }
         }

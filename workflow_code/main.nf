@@ -1,3 +1,14 @@
+params {
+    version: Boolean
+    stage_only: Boolean
+    post_processing: Boolean
+    validate_params: Boolean
+    skip_vv: Boolean
+    drop_unalignable: Boolean
+    force_single_end: Boolean
+    use_dummy_gene_counts: Boolean
+}
+
 include { RNASEQ } from './workflows/rnaseq.nf'
 include { STAGE } from './subworkflows/stage.nf'
 
