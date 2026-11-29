@@ -451,7 +451,7 @@ workflow RNASEQ {
                 max_read_length = GET_MAX_READ_LENGTH.out.length | map { n -> n.toString().toInteger() } | first
 
                 TRIMMED_READS_MULTIQC( samples_txt, trimmed_fastqc_zip, ch_multiqc_config, "trimmed_")
-                ch_versions = ch_versions.mix(TRIMMED_READS_MULTIQC.out.versions)
+                ch_versions = ch_versions.mix(TRIMMED_FASTQC.out.versions).mix(TRIMMED_READS_MULTIQC.out.versions)
                 ch_published = ch_published
                     .mix( pub(TRIMMED_FASTQC.out.fastqc, ch_root, '01-TG_Preproc/FastQC_Reports') )
                     .mix( pub_mqc(TRIMMED_READS_MULTIQC.out, ch_root, '01-TG_Preproc/MultiQC_Reports') )
