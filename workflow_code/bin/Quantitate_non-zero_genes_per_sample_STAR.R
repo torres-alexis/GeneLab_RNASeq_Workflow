@@ -62,7 +62,7 @@ load_star_table <- function(file, target_column, remove_aggregation_rows = TRUE)
 df_full <- load_star_table(files[1], column_target_name)
 
 # Note: we skip 1 because that is already loaded
-for (i in 2:length(files)) {
+for (i in seq_along(files)[-1]) {
     df_new <- load_star_table(files[i], column_target_name)
     print(sprintf("DEBUG: %s: Extending dataframe with column '%s'", Sys.time(), colnames(df_new)))
     df_full <- cbind(df_full, df_new)
