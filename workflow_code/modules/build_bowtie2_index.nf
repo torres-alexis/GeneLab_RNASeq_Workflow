@@ -12,16 +12,16 @@ process BUILD_BOWTIE2_INDEX {
     val(meta)
 
   output:
-    path("bowtie2/"), emit: index_dir
+    path("${ genome_fasta.baseName }"), emit: index_dir
 
   script:
     """
-    mkdir -p bowtie2
+    mkdir -p ${ genome_fasta.baseName }
 
     bowtie2-build --threads ${task.cpus} \
       --seed 1 \
       -f ${ genome_fasta } \
-      bowtie2/${ genome_fasta.baseName }
+      ${ genome_fasta.baseName }/${ genome_fasta.baseName }
 
     # echo '"${task.process}":' > versions.yml
     # echo "    bowtie2: \$(bowtie2 --version | head -n1 | awk '{print \$3}')" >> versions.yml
