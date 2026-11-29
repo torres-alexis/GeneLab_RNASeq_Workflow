@@ -14,6 +14,7 @@ include { STAGE } from './subworkflows/stage.nf'
 
 include { GENERATE_MD5SUMS } from './modules/generate_md5sums.nf'
 include { UPDATE_ASSAY_TABLE } from './modules/update_assay_table.nf'
+include { CAPTURE_PROCESSING_RECORDS } from './modules/capture_processing_records.nf'
 
 def dp_tools_plugin() {
     return params.dp_tools_plugin
@@ -68,6 +69,18 @@ workflow {
             ch_pub = POST_PROCESSING.out.published
         } else {
             print_banner()
+            def run = [run_name: workflow.runName, session_id: workflow.sessionId.toString(),
+                       command: workflow.commandLine, entry_point: params.entry_point,
+                       accession: params.accession, mode: params.mode, assay_suffix: params.assay_suffix,
+                       profile: workflow.profile, nextflow_version: nextflow.version.toString(),
+                       workflow_version: workflow.manifest.version, revision: workflow.revision,
+                       commit_id: workflow.commitId, script_id: workflow.scriptId,
+                       started: workflow.start.toString(), resumed: workflow.resume,
+                       launch_dir: workflow.launchDir.toString(), project_dir: workflow.projectDir.toString(),
+                       work_dir: workflow.workDir.toString(), output_dir: workflow.outputDir.toString(),
+                       config_files: workflow.configFiles.collect { config -> config.toString() },
+                       parameters: WorkflowProvenance.jsonValue(params as Map)] + WorkflowProvenance.sourceRevision(workflow.projectDir)
+            if (!workflow.preview && !workflow.stubRun) WorkflowProvenance.begin(workflow.outputDir, run)
             RNASEQ(
                 channel.value(workflow.outputDir),
                 channel.value(dp_tools_plugin()),
@@ -80,9 +93,24 @@ workflow {
                 channel.value(params.derived_store_path)
             )
             ch_pub = RNASEQ.out.published
+            if (!workflow.preview && !workflow.stubRun) {
+                CAPTURE_PROCESSING_RECORDS(ch_pub.count(), workflow.outputDir, params.assay_suffix, run,
+                    RNASEQ.out.processing_samples, RNASEQ.out.processed_directory)
+            }
         }
     publish:
         published = ch_pub
+    onComplete:
+        if (!workflow.preview && !workflow.stubRun && !params.post_processing && !params.stage_only &&
+            !params.help && !params.helpFull && !params.version) {
+            try {
+                WorkflowProvenance.finish(workflow.outputDir, workflow.runName, workflow.sessionId.toString(),
+                    workflow.success && !(workflow.failOnIgnore && workflow.stats.ignoredCount > 0))
+            } catch (Exception e) {
+                log.error "Could not finalize processing records: ${e.message}"
+                nextflow.Global.session.abort(e)
+            }
+        }
 }
 
 output {
