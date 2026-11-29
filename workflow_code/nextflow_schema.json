@@ -324,8 +324,10 @@
           "description": "Subsample the reference genome to the specified region / chromosome."
         },
         "force_single_end": {
-          "type": "boolean",
-          "description": "Only use Read 1 for each sample, even if the original data is paired-end."
+          "type": "string",
+          "enum": ["R1", "R2"],
+          "description": "Force single-end mode by specifying which read to use",
+          "errorMessage": "force_single_end must be R1 or R2"
         },
         "truncate_to": {
           "type": "integer",

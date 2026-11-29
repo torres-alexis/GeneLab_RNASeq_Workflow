@@ -5,7 +5,6 @@ params {
     validate_params: Boolean
     skip_vv: Boolean
     drop_unalignable: Boolean
-    force_single_end: Boolean
     use_dummy_gene_counts: Boolean
 }
 
@@ -40,7 +39,7 @@ Workflow Version: ${workflow.manifest.version}
         println("Sample limit: ${params.limit_samples_to ?: 'Not set'}")
         println("Read truncation: ${params.truncate_to ? "First ${params.truncate_to} records" : 'Not set'}")
         println("Reference genome subsampling: ${params.genome_subsample ? "Region '${params.genome_subsample}'" : 'Not set'}")
-        println("Force single-end analysis: ${params.force_single_end ? 'Yes' : 'No'}")
+        println("Force single-end analysis: ${params.force_single_end ?: 'No'}")
     } else {
         println("No debugging options enabled")
     }
