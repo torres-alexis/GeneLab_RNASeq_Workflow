@@ -931,6 +931,10 @@ def check_adapters_presence(outdir, samples, paired_end, log_path, threshold=0.0
 
     # Convert all samples to strings for consistent comparison
     samples = [str(sample) for sample in samples]
+    if not samples:
+        log_check_result(log_path, "trimmed_reads", "all", "check_adapters_presence", "RED",
+                         "No samples requested for adapter validation", "")
+        return False
     
     # Create a temporary directory to extract files
     with tempfile.TemporaryDirectory() as temp_dir:
@@ -981,6 +985,7 @@ def check_adapters_presence(outdir, samples, paired_end, log_path, threshold=0.0
             
             # Keep track of samples with low adapter presence
             low_adapter_samples = []
+            incomplete_samples = []
             sample_adapter_ratios = {}  # Store adapter ratios by sample
             
             for sample in samples:
@@ -999,6 +1004,7 @@ def check_adapters_presence(outdir, samples, paired_end, log_path, threshold=0.0
                         
                         if r1_key not in stats_data or r2_key not in stats_data:
                             print(f"WARNING: Sample {sample} not found in paired-end trimming stats")
+                            incomplete_samples.append(sample)
                             continue
                     
                     # Check R1
@@ -1022,6 +1028,7 @@ def check_adapters_presence(outdir, samples, paired_end, log_path, threshold=0.0
                     # For single end data
                     if sample not in stats_data:
                         print(f"WARNING: Sample {sample} not found in single-end trimming stats")
+                        incomplete_samples.append(sample)
                         continue
                     
                     if 'r_processed' in stats_data[sample] and 'r_with_adapters' in stats_data[sample]:
@@ -1032,6 +1039,10 @@ def check_adapters_presence(outdir, samples, paired_end, log_path, threshold=0.0
                             adapter_ratio = r_with_adapters / r_processed
                             sample_ratios.append(adapter_ratio)
                 
+                if len(sample_ratios) != (2 if is_paired else 1):
+                    incomplete_samples.append(sample)
+                    continue
+
                 # Calculate the average ratio for this sample (combining R1 and R2 for paired-end)
                 if sample_ratios:
                     avg_ratio = sum(sample_ratios) / len(sample_ratios)
@@ -1041,19 +1052,25 @@ def check_adapters_presence(outdir, samples, paired_end, log_path, threshold=0.0
                     if avg_ratio < threshold:
                         low_adapter_samples.append(f"{sample} ({avg_ratio:.2%})")
             
+            if incomplete_samples:
+                log_check_result(
+                    log_path, "trimmed_reads", "all", "check_adapters_presence", "RED",
+                    f"Incomplete adapter statistics for {len(incomplete_samples)} requested samples",
+                    "Missing read entries, required metrics, or positive processed-read counts: "
+                    + "; ".join(incomplete_samples)
+                )
+                return False
+
             # Get all adapter ratios as a flat list for statistics
             all_adapter_ratios = list(sample_adapter_ratios.values())
             
             # Calculate statistics if we have data
-            if all_adapter_ratios:
-                mean_adapter_ratio = sum(all_adapter_ratios) / len(all_adapter_ratios)
-                median_adapter_ratio = np.median(all_adapter_ratios)
-                min_adapter_ratio = min(all_adapter_ratios)
-                max_adapter_ratio = max(all_adapter_ratios)
-                stdev_adapter_ratio = np.std(all_adapter_ratios) if len(all_adapter_ratios) > 1 else 0
-                stats_message = f"Mean: {mean_adapter_ratio:.2%}; Median: {median_adapter_ratio:.2%}; Range: {min_adapter_ratio:.2%} - {max_adapter_ratio:.2%}; StdDev: {stdev_adapter_ratio:.2%}"
-            else:
-                stats_message = "No adapter ratio data available"
+            mean_adapter_ratio = sum(all_adapter_ratios) / len(all_adapter_ratios)
+            median_adapter_ratio = np.median(all_adapter_ratios)
+            min_adapter_ratio = min(all_adapter_ratios)
+            max_adapter_ratio = max(all_adapter_ratios)
+            stdev_adapter_ratio = np.std(all_adapter_ratios) if len(all_adapter_ratios) > 1 else 0
+            stats_message = f"Mean: {mean_adapter_ratio:.2%}; Median: {median_adapter_ratio:.2%}; Range: {min_adapter_ratio:.2%} - {max_adapter_ratio:.2%}; StdDev: {stdev_adapter_ratio:.2%}"
             
             # Report results
             if low_adapter_samples:
@@ -1061,34 +1078,20 @@ def check_adapters_presence(outdir, samples, paired_end, log_path, threshold=0.0
                 for sample in low_adapter_samples:
                     print(f"  - {sample}")
                 print(f"Adapter presence stats: {stats_message}")
-                if all_adapter_ratios:
-                    log_check_result(
-                        log_path, "trimmed_reads", "all", "check_adapters_presence", "RED",
-                        f"Adapter content: {min_adapter_ratio:.2%} - {max_adapter_ratio:.2%} (below threshold)",
-                        f"{stats_message}; From {len(sample_adapter_ratios)} samples"
-                    )
-                else:
-                    log_check_result(
-                        log_path, "trimmed_reads", "all", "check_adapters_presence", "RED",
-                        "No adapter ratio data available",
-                        f"{stats_message}; From {len(sample_adapter_ratios)} samples"
-                    )
+                log_check_result(
+                    log_path, "trimmed_reads", "all", "check_adapters_presence", "RED",
+                    f"Adapter content: {min_adapter_ratio:.2%} - {max_adapter_ratio:.2%} (below threshold)",
+                    f"{stats_message}; From {len(sample_adapter_ratios)} samples"
+                )
                 return False
             
             print(f"All {len(sample_adapter_ratios)} samples had adapter content above threshold (≥{threshold:.2%}) in raw reads")
             print(f"Adapter presence stats: {stats_message}")
-            if all_adapter_ratios:
-                log_check_result(
-                    log_path, "trimmed_reads", "all", "check_adapters_presence", "GREEN",
-                    f"Adapter content: {min_adapter_ratio:.2%} - {max_adapter_ratio:.2%}",
-                    f"{stats_message}; From {len(sample_adapter_ratios)} samples"
-                )
-            else:
-                log_check_result(
-                    log_path, "trimmed_reads", "all", "check_adapters_presence", "GREEN",
-                    "No adapter ratio data available",
-                    f"{stats_message}; From {len(sample_adapter_ratios)} samples"
-                )
+            log_check_result(
+                log_path, "trimmed_reads", "all", "check_adapters_presence", "GREEN",
+                f"Adapter content: {min_adapter_ratio:.2%} - {max_adapter_ratio:.2%}",
+                f"{stats_message}; From {len(sample_adapter_ratios)} samples"
+            )
             return True
             
         except Exception as e:
