@@ -176,7 +176,7 @@ def check_samples_multiqc(outdir, samples, paired_end, log_path, assay_suffix="_
             
             # 2. Check stats data for paired indicators
             for sample_stats in bowtie2_stats.values():
-                if any('paired' in key.lower() for key in sample_stats):
+                if any(key.startswith('paired_') for key in sample_stats):
                     has_paired_data = True
                     break
 
