@@ -12,7 +12,7 @@ process SAM_TO_BAM {
   script:
     """
     # Convert SAM to BAM
-    samtools view -bS -F 4 --threads ${task.cpus} ${sam} > ${ meta.id }${ params.assay_suffix }.bam
+    samtools view -bS -F 4 --threads ${task.cpus - 1} ${sam} > ${ meta.id }${ params.assay_suffix }.bam
 
     # Capture versions
     echo '"${task.process}":' > versions.yml
