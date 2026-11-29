@@ -8,6 +8,8 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.time.OffsetDateTime
 import java.util.regex.Pattern
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import nextflow.Global
 import nextflow.file.FileHelper
 import nextflow.trace.config.TraceConfig
@@ -130,7 +132,17 @@ class WorkflowProvenance {
             def missingCapture = success && run.capture_status != 'captured'
             run.capture_status = success && !missingCapture ? 'complete' : 'failed'
             run.completed = OffsetDateTime.now().toString()
-            writeRecord(root.resolve('runs').resolve(runName).resolve('workflow_run.json'), run)
+            def archive = root.resolve('runs').resolve(runName)
+            if (run.capture_status == 'complete') run.archive_file = "processing_info${run.assay_suffix ?: ''}.zip".toString()
+            writeRecord(archive.resolve('workflow_run.json'), run)
+            try {
+                if (run.capture_status == 'complete') packageRecords(archive, run.assay_suffix ?: '', archive.resolve(run.archive_file as String))
+            } catch (Exception e) {
+                run.capture_status = 'failed'
+                writeRecord(archive.resolve('workflow_run.json'), run)
+                writeRecord(current, run)
+                throw e
+            }
             writeRecord(current, run)
             if (missingCapture) throw new IllegalStateException('Processing-record capture did not complete')
         } finally {
@@ -207,6 +219,33 @@ class WorkflowProvenance {
         files.each { name, content ->
             if (name == 'workflow_run.json') writeRecord(root.resolve(name), captured)
             else Files.copy(archive.resolve(name), root.resolve(name), StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+
+    static void packageRecords(Path directory, String suffix, Path archive) {
+        def run = new JsonSlurper().parseText(Files.readString(directory.resolve('workflow_run.json')))
+        if (run.capture_status != 'complete')
+            throw new IllegalStateException('Only completed processing records can be packaged')
+        def names = ['samples.txt', "nextflow_processing_info${suffix}.txt".toString(),
+                     "nextflow_run_command${suffix}.txt".toString(), 'workflow_run.json']
+        if (names.any { name -> !Files.isRegularFile(directory.resolve(name)) })
+            throw new IllegalStateException('Processing records are missing a required archive member')
+        if (Files.exists(archive))
+            throw new IllegalStateException("Processing archive already exists: ${archive}")
+        def temporary = Files.createTempFile(archive.parent, '.processing-', '.zip')
+        try {
+            new ZipOutputStream(Files.newOutputStream(temporary)).withCloseable { zip ->
+                names.each { name ->
+                    def entry = new ZipEntry(name)
+                    entry.time = 0
+                    zip.putNextEntry(entry)
+                    Files.copy(directory.resolve(name), zip)
+                    zip.closeEntry()
+                }
+            }
+            Files.move(temporary, archive, StandardCopyOption.ATOMIC_MOVE)
+        } finally {
+            Files.deleteIfExists(temporary)
         }
     }
 
