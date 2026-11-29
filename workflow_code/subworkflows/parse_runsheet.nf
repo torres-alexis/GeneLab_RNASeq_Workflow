@@ -215,10 +215,10 @@ workflow PARSE_RUNSHEET {
             | unique
 
         genome_samples = ch_rows
-            .filter { row, parse_type -> parse_type == 'bam' && params.mode != 'microbes' && params.strandedness == 'auto' }
+            .filter { _row, parse_type -> parse_type == 'bam' && params.mode != 'microbes' && params.strandedness == 'auto' }
             .map { row, _type -> get_runsheet_paths(row, 'genome_bam') }
 
-        genome_samples.flatMap { meta, files -> files }.collect().map { paths ->
+        genome_samples.flatMap { _meta, files -> files }.collect().map { paths ->
             if (paths.size() != paths.toSet().size()) error "BAM auto strandedness requires a distinct genome_bam_path for each sample"
         }
 

@@ -251,7 +251,7 @@ workflow RNASEQ {
             remote: is_remote_uri(p)
             local: true
         }.set { ch_annot }
-        FETCH_ANNOTATIONS( ch_annot.remote.map { rewrite_figshare(it) } )
+        FETCH_ANNOTATIONS( ch_annot.remote.map { uri -> rewrite_figshare(uri) } )
         gene_annotations = FETCH_ANNOTATIONS.out.table
             .mix( ch_annot.local.map { p -> file(p) } )
             .mix( ch_annot.skip.map { file("${projectDir}/assets/empty") } )
@@ -281,7 +281,7 @@ workflow RNASEQ {
                 .combine(reference_version)
                 .combine(reference_fasta_url)
                 .combine(reference_gtf_url)
-                .branch { store, org, src, ver, fasta, gtf ->
+                .branch { _store, _org, _src, _ver, fasta, gtf ->
                     remote: is_remote_uri(fasta) || is_remote_uri(gtf)
                     local: true
                 }

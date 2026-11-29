@@ -11,7 +11,6 @@ process GENEBODY_COVERAGE {
     path("versions.yml"), emit: versions
 
   script:
-    def log_fname = "${ meta.id }.geneBodyCoverage.txt" 
     """    
     geneBody_coverage.py -r ${ genome_bed} -i ${ bam_file } -o ${ meta.id }
 
@@ -60,7 +59,6 @@ process INNER_DISTANCE {
     meta.paired_end
 
   script:
-    def log_fname = "${ meta.id }.inner_distance_freq.txt" 
     
     """    
     inner_distance.py -r ${ genome_bed } -i ${ bam_file } -k ${ params.rseqc_sample_count } -l -${ max_read_length } -u 350 -o ${ meta.id } 
@@ -83,7 +81,6 @@ process READ_DISTRIBUTION {
     path("versions.yml"), emit: versions
 
   script:
-    def log_fname = "${ meta.id }.read_dist.out"
     """    
     read_distribution.py -r ${ genome_bed } -i ${ bam_file } > ${ meta.id }.read_dist.out
 
