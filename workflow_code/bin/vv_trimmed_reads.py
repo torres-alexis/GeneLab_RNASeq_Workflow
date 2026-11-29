@@ -36,6 +36,7 @@ import re
 import zipfile
 from vv_fastq_reports import check_fastq_gzip_and_format
 import json
+from multiqc_stats import get_general_stats
 import tempfile
 import numpy as np
 from statistics import mean, median
@@ -383,37 +384,13 @@ def parse_fastqc(prefix, assay_suffix):
     with open(f'{prefix}_multiqc{assay_suffix}_data/multiqc_data.json') as f:
         j = json.loads(f.read())
 
-    # Print debug info about the data structure
-    print(f"\nDEBUG: Parsing FastQC data from {prefix}_multiqc{assay_suffix}_data/multiqc_data.json")
-    
-    # Check if we have what we expect in the data structure
-    if 'report_general_stats_data' not in j or not j['report_general_stats_data']:
-        print("WARNING: No report_general_stats_data found in MultiQC JSON")
-        return {}
-    
-    # Debug info about stats modules
-    stats_modules = j['report_general_stats_data']
-    print(f"Found {len(stats_modules)} stats modules in general_stats_data")
-    
-    # Find which module contains the FastQC data
-    fastqc_module_index = -1
-    for i, module in enumerate(stats_modules):
-        if module:  # Check if module has any data
-            sample = next(iter(module.keys()))
-            sample_data = module[sample]
-            # Look for typical FastQC fields
-            if any(field in sample_data for field in ['total_sequences', 'percent_gc']):
-                fastqc_module_index = i
-                print(f"Found FastQC data in stats module {i}")
-                break
-    
-    if fastqc_module_index == -1:
-        print("WARNING: Could not find FastQC data in any stats module")
-        return {}
-    
+    fastqc_stats = get_general_stats(j, 'fastqc')
+    if not fastqc_stats:
+        raise ValueError('No FastQC general statistics found in MultiQC report')
+
     # Group the samples by base name for paired end data
     sample_groups = {}
-    for sample in j['report_general_stats_data'][fastqc_module_index].keys():
+    for sample in fastqc_stats.keys():
         # Convert sample to string to handle numeric sample names
         sample = str(sample)
         
@@ -461,7 +438,7 @@ def parse_fastqc(prefix, assay_suffix):
         
         # Process forward read
         if reads['f']:
-            sample_fields = j['report_general_stats_data'][fastqc_module_index][reads['f']]
+            sample_fields = fastqc_stats[reads['f']]
             
             # Copy data with appropriate field name translation
             for expected_field, possible_actual_fields in field_mapping.items():
@@ -473,7 +450,7 @@ def parse_fastqc(prefix, assay_suffix):
         
         # Process reverse read
         if reads['r']:
-            sample_fields = j['report_general_stats_data'][fastqc_module_index][reads['r']]
+            sample_fields = fastqc_stats[reads['r']]
             
             # Copy data with appropriate field name translation
             for expected_field, possible_actual_fields in field_mapping.items():
@@ -959,17 +936,8 @@ def check_adapters_presence(outdir, samples, paired_end, log_path, threshold=0.0
                                "No stats data found in MultiQC report", "")
                 return False
             
-            # Find the Cutadapt data in the general stats
-            stats_data = None
-            for module_data in multiqc_data['report_general_stats_data']:
-                # Check if this module contains Cutadapt data
-                for sample_key in module_data:
-                    if 'r_processed' in module_data[sample_key] and 'r_with_adapters' in module_data[sample_key]:
-                        stats_data = module_data
-                        break
-                if stats_data:
-                    break
-            
+            stats_data = get_general_stats(multiqc_data, 'cutadapt')
+
             if not stats_data:
                 print(f"WARNING: No Cutadapt data found in MultiQC report")
                 log_check_result(log_path, "trimmed_reads", "all", "check_adapters_presence", "RED", 

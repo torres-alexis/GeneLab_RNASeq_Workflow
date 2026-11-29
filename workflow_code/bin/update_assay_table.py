@@ -38,6 +38,7 @@ import pandas as pd
 import shutil
 import tempfile
 import json
+from multiqc_stats import get_general_stats
 import re
 
 def parse_args():
@@ -639,28 +640,9 @@ def add_read_counts(df, outdir, glds_accession, assay_suffix, runsheet_df=None):
             with open(json_path, 'r') as f:
                 multiqc_data = json.load(f)
             
-            # First, try to extract directly from report_general_stats_data
-            if 'report_general_stats_data' in multiqc_data and multiqc_data['report_general_stats_data']:
-                stats_module = multiqc_data['report_general_stats_data'][0]  # Use first module
-                print("Extracting read counts directly from report_general_stats_data")
-                read_counts = extract_grouped_mqc_metric(stats_module, 'total_sequences')
-            
-            # Fallback to FastQC module specific extraction if needed
-            elif ('report_data_sources' in multiqc_data and 
-                'FastQC' in multiqc_data['report_data_sources']):
-                
-                # Find the index for FastQC in the general stats data
-                fastqc_index = None
-                for i, module_data in enumerate(multiqc_data.get('report_general_stats_data', [])):
-                    if module_data and any('total_sequences' in sample_data for sample_data in module_data.values()):
-                        fastqc_index = i
-                        break
-                
-                if fastqc_index is not None:
-                    fastqc_stats = multiqc_data['report_general_stats_data'][fastqc_index]
-                    print("Extracting read counts from FastQC general stats module")
-                    read_counts = extract_grouped_mqc_metric(fastqc_stats, 'total_sequences')
-            
+            fastqc_stats = get_general_stats(multiqc_data, 'fastqc')
+            read_counts = extract_grouped_mqc_metric(fastqc_stats, 'total_sequences')
+
             if not read_counts:
                 print("WARNING: Could not extract any read counts from MultiQC data")
             else:

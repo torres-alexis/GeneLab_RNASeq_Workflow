@@ -8,6 +8,7 @@ import numpy as np
 import requests
 import argparse
 import json
+from multiqc_stats import get_general_stats
 import csv
 import sys
 import re
@@ -675,13 +676,7 @@ def parse_fastqc(prefix, assay_suffix):
         with open(f'{prefix}_multiqc{assay_suffix}_data/multiqc_data.json') as f:
             j = json.loads(f.read())
 
-        # Find FastQC section by looking for FastQC-specific fields
-        fastqc_section = None
-        for section in j['report_general_stats_data']:
-            sample_data = next(iter(section.values()), {})
-            if 'total_sequences' in sample_data and 'percent_gc' in sample_data:
-                fastqc_section = section
-                break
+        fastqc_section = get_general_stats(j, 'fastqc')
 
         if not fastqc_section:
             return {}
@@ -769,11 +764,12 @@ def parse_star(assay_suffix):
 
         align_fields = ['uniquely_mapped_percent', 'multimapped_percent', 'multimapped_toomany_percent', 'unmapped_tooshort_percent', 'unmapped_other_percent']
 
-        for sample in j['report_general_stats_data'][0].keys():
-            data[sample] = {k:v for k, v in j['report_general_stats_data'][0][sample].items() if k in align_fields}
+        for sample, stats in get_general_stats(j, 'star').items():
+            data[sample] = {k:v for k, v in stats.items() if k in align_fields}
 
         return data
-    except (FileNotFoundError, KeyError, IndexError):
+    except (FileNotFoundError, KeyError, IndexError, ValueError) as e:
+        print(f"WARNING: Could not process STAR data: {e}")
         return {}
 
 
@@ -790,34 +786,33 @@ def parse_bowtie2(assay_suffix):
         samples_data = {}
         
         # Extract the stats for each sample
-        for section in data['report_general_stats_data']:
-            for sample, stats in section.items():
-                # Clean up sample name to remove read identifiers
-                base_sample = re.sub(r'_R[12]$', '', sample)
-                
-                if base_sample not in samples_data:
-                    samples_data[base_sample] = {}
-                
-                # Report these 5 key metrics regardless of whether data is paired-end or single-end
-                if 'total_reads' in stats:
-                    samples_data[base_sample]['total_reads'] = stats['total_reads']
-                
-                if 'overall_alignment_rate' in stats:
-                    samples_data[base_sample]['overall_alignment_rate'] = stats['overall_alignment_rate']
-                
-                # Handle aligned none, one, and multi for both paired and unpaired data
-                # For paired data
-                if 'paired_aligned_none' in stats:
-                    samples_data[base_sample]['aligned_none'] = stats['paired_aligned_none']
-                    samples_data[base_sample]['aligned_one'] = stats['paired_aligned_one']
-                    samples_data[base_sample]['aligned_multi'] = stats['paired_aligned_multi']
-                
-                # For unpaired/single-end data
-                elif 'unpaired_aligned_none' in stats:
-                    samples_data[base_sample]['aligned_none'] = stats['unpaired_aligned_none']
-                    samples_data[base_sample]['aligned_one'] = stats['unpaired_aligned_one']
-                    samples_data[base_sample]['aligned_multi'] = stats['unpaired_aligned_multi']
-        
+        for sample, stats in get_general_stats(data, 'bowtie2').items():
+            # Clean up sample name to remove read identifiers
+            base_sample = re.sub(r'_R[12]$', '', sample)
+
+            if base_sample not in samples_data:
+                samples_data[base_sample] = {}
+
+            # Report these 5 key metrics regardless of whether data is paired-end or single-end
+            if 'total_reads' in stats:
+                samples_data[base_sample]['total_reads'] = stats['total_reads']
+
+            if 'overall_alignment_rate' in stats:
+                samples_data[base_sample]['overall_alignment_rate'] = stats['overall_alignment_rate']
+
+            # Handle aligned none, one, and multi for both paired and unpaired data
+            # For paired data
+            if 'paired_aligned_none' in stats:
+                samples_data[base_sample]['aligned_none'] = stats['paired_aligned_none']
+                samples_data[base_sample]['aligned_one'] = stats['paired_aligned_one']
+                samples_data[base_sample]['aligned_multi'] = stats['paired_aligned_multi']
+
+            # For unpaired/single-end data
+            elif 'unpaired_aligned_none' in stats:
+                samples_data[base_sample]['aligned_none'] = stats['unpaired_aligned_none']
+                samples_data[base_sample]['aligned_one'] = stats['unpaired_aligned_one']
+                samples_data[base_sample]['aligned_multi'] = stats['unpaired_aligned_multi']
+
         return samples_data
     
     except FileNotFoundError:

@@ -32,6 +32,7 @@ import re
 import zipfile
 from vv_fastq_reports import check_fastq_gzip_and_format
 import json
+from multiqc_stats import get_general_stats
 import tempfile
 import numpy as np
 from statistics import mean, median
@@ -391,9 +392,13 @@ def parse_fastqc(prefix, assay_suffix):
     with open(f'{prefix}_multiqc{assay_suffix}_data/multiqc_data.json') as f:
         j = json.loads(f.read())
 
+    fastqc_stats = get_general_stats(j, 'fastqc')
+    if not fastqc_stats:
+        raise ValueError('No FastQC general statistics found in MultiQC report')
+
     # Group the samples by base name for paired end data
     sample_groups = {}
-    for sample in j['report_general_stats_data'][-1].keys():
+    for sample in fastqc_stats.keys():
         # Convert sample to string to handle numeric sample names
         sample = str(sample)
         
@@ -432,13 +437,13 @@ def parse_fastqc(prefix, assay_suffix):
         
         # Process forward read
         if reads['f']:
-            for k, v in j['report_general_stats_data'][-1][reads['f']].items():
+            for k, v in fastqc_stats[reads['f']].items():
                 if k != 'percent_fails':
                     data[base_name][prefix + '_' + k + '_f'] = v
                     
         # Process reverse read
         if reads['r']:
-            for k, v in j['report_general_stats_data'][-1][reads['r']].items():
+            for k, v in fastqc_stats[reads['r']].items():
                 if k != 'percent_fails':
                     data[base_name][prefix + '_' + k + '_r'] = v
 

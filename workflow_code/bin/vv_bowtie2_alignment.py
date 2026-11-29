@@ -24,6 +24,7 @@ import pandas as pd
 import re
 import zipfile
 import json
+from multiqc_stats import get_general_stats
 import tempfile
 import numpy as np
 from statistics import mean, median
@@ -155,14 +156,14 @@ def check_samples_multiqc(outdir, samples, paired_end, log_path, assay_suffix="_
                                "No general stats data in MultiQC data", "")
                 return False
             
-            # Get samples from general stats
-            multiqc_samples = set()
-            for stats_section in multiqc_data['report_general_stats_data']:
-                for sample in stats_section.keys():
-                    # Clean sample name if needed
-                    base_sample = os.path.basename(sample)
-                    multiqc_samples.add(base_sample)
-            
+            bowtie2_stats = get_general_stats(multiqc_data, 'bowtie2')
+            if not bowtie2_stats:
+                log_check_result(log_path, "alignment", "all", "check_samples_multiqc", "RED",
+                                 "No Bowtie2 statistics found in MultiQC data", "")
+                return False
+
+            multiqc_samples = {os.path.basename(sample) for sample in bowtie2_stats}
+
             # Check for PE/SE mismatch
             is_paired_in_runsheet = paired_end[0]
             has_paired_data = False
@@ -174,14 +175,11 @@ def check_samples_multiqc(outdir, samples, paired_end, log_path, assay_suffix="_
                                  for sample in samples)
             
             # 2. Check stats data for paired indicators
-            for stats_section in multiqc_data['report_general_stats_data']:
-                for sample_stats in stats_section.values():
-                    if any('paired' in key.lower() for key in sample_stats.keys()):
-                        has_paired_data = True
-                        break
-                if has_paired_data:
+            for sample_stats in bowtie2_stats.values():
+                if any('paired' in key.lower() for key in sample_stats):
+                    has_paired_data = True
                     break
-            
+
             has_paired_data = has_paired_data or has_paired_files
             
             if is_paired_in_runsheet and not has_paired_data:
@@ -249,31 +247,30 @@ def get_bowtie2_multiqc_stats(outdir, samples, paired_end, log_path, assay_suffi
             samples_data = {}
             
             # Extract stats for each sample from general stats
-            for section in multiqc_data['report_general_stats_data']:
-                for sample, stats in section.items():
-                    # Clean sample name (remove read identifiers)
-                    base_sample = re.sub(r'_R[12]$', '', sample)
-                    
-                    if base_sample not in samples_data:
-                        samples_data[base_sample] = {}
-                    
-                    # Get the key metrics
-                    if 'total_reads' in stats:
-                        samples_data[base_sample]['total_reads'] = stats['total_reads']
-                    
-                    if 'overall_alignment_rate' in stats:
-                        samples_data[base_sample]['overall_alignment_rate'] = stats['overall_alignment_rate']
-                    
-                    # Handle aligned reads stats for both paired and unpaired data
-                    if 'paired_aligned_none' in stats:
-                        samples_data[base_sample]['aligned_none'] = stats['paired_aligned_none']
-                        samples_data[base_sample]['aligned_one'] = stats['paired_aligned_one']
-                        samples_data[base_sample]['aligned_multi'] = stats['paired_aligned_multi']
-                    elif 'unpaired_aligned_none' in stats:
-                        samples_data[base_sample]['aligned_none'] = stats['unpaired_aligned_none']
-                        samples_data[base_sample]['aligned_one'] = stats['unpaired_aligned_one']
-                        samples_data[base_sample]['aligned_multi'] = stats['unpaired_aligned_multi']
-            
+            for sample, stats in get_general_stats(multiqc_data, 'bowtie2').items():
+                # Clean sample name (remove read identifiers)
+                base_sample = re.sub(r'_R[12]$', '', sample)
+
+                if base_sample not in samples_data:
+                    samples_data[base_sample] = {}
+
+                # Get the key metrics
+                if 'total_reads' in stats:
+                    samples_data[base_sample]['total_reads'] = stats['total_reads']
+
+                if 'overall_alignment_rate' in stats:
+                    samples_data[base_sample]['overall_alignment_rate'] = stats['overall_alignment_rate']
+
+                # Handle aligned reads stats for both paired and unpaired data
+                if 'paired_aligned_none' in stats:
+                    samples_data[base_sample]['aligned_none'] = stats['paired_aligned_none']
+                    samples_data[base_sample]['aligned_one'] = stats['paired_aligned_one']
+                    samples_data[base_sample]['aligned_multi'] = stats['paired_aligned_multi']
+                elif 'unpaired_aligned_none' in stats:
+                    samples_data[base_sample]['aligned_none'] = stats['unpaired_aligned_none']
+                    samples_data[base_sample]['aligned_one'] = stats['unpaired_aligned_one']
+                    samples_data[base_sample]['aligned_multi'] = stats['unpaired_aligned_multi']
+
             if not samples_data:
                 print("No alignment statistics found in MultiQC data")
                 log_check_result(log_path, "alignment", "all", "get_bowtie2_multiqc_stats", "RED", 

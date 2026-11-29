@@ -28,6 +28,7 @@ import subprocess
 import gzip
 import zipfile
 import json
+from multiqc_stats import get_general_stats
 import tempfile
 import numpy as np
 from statistics import mean, median
@@ -386,24 +387,23 @@ def get_star_multiqc_stats(outdir, samples, log_path, assay_suffix="_GLbulkRNAse
             
             # Look for STAR data in general_stats_data
             star_metrics_found = False
-            for stats_section in multiqc_data['report_general_stats_data']:
-                for sample, stats in stats_section.items():
-                    if 'uniquely_mapped_percent' in stats and sample not in star_data:
-                        # This is STAR data
-                        star_metrics_found = True
-                        
-                        # Convert sample to string to ensure compatibility with numeric sample names
-                        sample_name = str(os.path.basename(sample))
-                        
-                        # Extract key STAR metrics
-                        star_data[sample_name] = {
-                            'uniquely_mapped_percent': stats.get('uniquely_mapped_percent', 0),
-                            'multimapped_percent': stats.get('multimapped_percent', 0),
-                            'multimapped_toomany_percent': stats.get('multimapped_toomany_percent', 0),
-                            'unmapped_tooshort_percent': stats.get('unmapped_tooshort_percent', 0),
-                            'unmapped_other_percent': stats.get('unmapped_other_percent', 0)
-                        }
-            
+            for sample, stats in get_general_stats(multiqc_data, 'star').items():
+                if 'uniquely_mapped_percent' in stats and sample not in star_data:
+                    # This is STAR data
+                    star_metrics_found = True
+
+                    # Convert sample to string to ensure compatibility with numeric sample names
+                    sample_name = str(os.path.basename(sample))
+
+                    # Extract key STAR metrics
+                    star_data[sample_name] = {
+                        'uniquely_mapped_percent': stats.get('uniquely_mapped_percent', 0),
+                        'multimapped_percent': stats.get('multimapped_percent', 0),
+                        'multimapped_toomany_percent': stats.get('multimapped_toomany_percent', 0),
+                        'unmapped_tooshort_percent': stats.get('unmapped_tooshort_percent', 0),
+                        'unmapped_other_percent': stats.get('unmapped_other_percent', 0)
+                    }
+
             if not star_metrics_found:
                 print("WARNING: No STAR metrics found in MultiQC data")
                 log_check_result(
