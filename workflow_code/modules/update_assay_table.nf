@@ -1,4 +1,6 @@
 process UPDATE_ASSAY_TABLE {
+    cache false
+
     input:
         path(ch_processed_directory)
     output:
