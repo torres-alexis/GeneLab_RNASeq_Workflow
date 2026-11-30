@@ -101,15 +101,32 @@ workflow {
     publish:
         published = ch_pub
     onComplete:
-        if (!workflow.preview && !workflow.stubRun && !params.post_processing && !params.stage_only &&
-            !params.help && !params.helpFull && !params.version) {
-            try {
-                WorkflowProvenance.finish(workflow.outputDir, workflow.runName, workflow.sessionId.toString(),
-                    workflow.success && !(workflow.failOnIgnore && workflow.stats.ignoredCount > 0))
-            } catch (Exception e) {
-                log.error "Could not finalize processing records: ${e.message}"
-                nextflow.Global.session.abort(e)
+        if (!params.help && !params.helpFull && !params.version && !workflow.preview) {
+            def ignored = workflow.stats.ignoredCount
+            def failed = !workflow.success || (workflow.failOnIgnore && ignored > 0)
+            if (!workflow.stubRun && !params.post_processing && !params.stage_only) {
+                try {
+                    WorkflowProvenance.finish(workflow.outputDir, workflow.runName, workflow.sessionId.toString(), !failed)
+                } catch (Exception e) {
+                    failed = true
+                    log.error "Could not finalize processing records: ${e.message}"
+                    nextflow.Global.session.abort(e)
+                }
             }
+            def status = failed
+                ? 'FAILED'
+                : ignored > 0 ? 'COMPLETED WITH IGNORED TASK FAILURES' : 'COMPLETED'
+            def execution = params.stage_only ? 'staging' : params.post_processing ? 'post-processing' : 'analysis'
+            println """
+${workflow.manifest.name} execution summary
+Execution status: ${status}
+Run name: ${workflow.runName}
+Execution: ${execution}${workflow.stubRun ? ' (stub run)' : ''}
+Entry point: ${params.entry_point}
+Duration: ${workflow.duration}
+Output directory: ${workflow.outputDir}
+Ignored task failures: ${ignored}
+""".stripIndent()
         }
 }
 
