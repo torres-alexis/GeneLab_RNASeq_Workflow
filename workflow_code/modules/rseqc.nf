@@ -8,7 +8,7 @@ process GENEBODY_COVERAGE {
   output:
     tuple val(meta), path("${ meta.id }.geneBodyCoverage.*"), emit: all_output
     tuple val(meta), path("${ meta.id }.geneBodyCoverage.txt"), emit: log
-    path("versions.yml"), emit: versions
+    path("versions.yml"), emit: versions, topic: rnaseq_rseqc_versions
 
   script:
     def log_fname = "${ meta.id }.geneBodyCoverage.txt" 
@@ -30,7 +30,7 @@ process INFER_EXPERIMENT {
 
   output:
     tuple val(meta), path("${meta.id}.infer_expt.out"), emit: log
-    path("versions.yml"), emit: versions
+    path("versions.yml"), emit: versions, topic: rnaseq_rseqc_versions
 
   script:
     def log_fname = "${meta.id}.infer_expt.out"
@@ -54,7 +54,7 @@ process INNER_DISTANCE {
   output:
     tuple val(meta), path("${ meta.id }.inner_distance*"), emit: all_output
     tuple val(meta), path("${ meta.id }.inner_distance_freq.txt"), emit: log
-    path("versions.yml"), emit: versions
+    path("versions.yml"), emit: versions, topic: rnaseq_rseqc_versions
 
   when:
     meta.paired_end
@@ -80,7 +80,7 @@ process READ_DISTRIBUTION {
 
   output:
     tuple val(meta), path("${ meta.id }.read_dist.out"), emit: log
-    path("versions.yml"), emit: versions
+    path("versions.yml"), emit: versions, topic: rnaseq_rseqc_versions
 
   script:
     def log_fname = "${ meta.id }.read_dist.out"

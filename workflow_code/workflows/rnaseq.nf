@@ -272,7 +272,7 @@ workflow RNASEQ {
         channel.empty() | set { genome_references }
         channel.empty() | set { genome_references_pre_ercc }
         channel.empty() | set { genome_bed }
-        channel.empty() | set { ch_versions }
+        channel.topic('rnaseq_rseqc_versions') | set { ch_versions }
 
         if ( ep != 'dge_table' ) {
             reference_store_path
@@ -526,10 +526,6 @@ workflow RNASEQ {
             inner_mqc_zip = INNER_DISTANCE_MULTIQC.out.zipped_data
             readdist_mqc_data = READ_DISTRIBUTION_MULTIQC.out.data
             readdist_mqc_zip = READ_DISTRIBUTION_MULTIQC.out.zipped_data
-            ch_versions = ch_versions.mix(INFER_EXPERIMENT.out.versions)
-                .mix(GENEBODY_COVERAGE.out.versions)
-                .mix(INNER_DISTANCE.out.versions)
-                .mix(READ_DISTRIBUTION.out.versions)
             ch_published = ch_published
                 .mix( pub_by_meta(GENEBODY_COVERAGE.out.all_output, ch_root, 'RSeQC_Analyses/02_geneBody_coverage') )
                 .mix( pub(INFER_EXPERIMENT.out.log, ch_root, 'RSeQC_Analyses/03_infer_experiment') )
@@ -543,7 +539,6 @@ workflow RNASEQ {
             BAM_STRANDEDNESS(STAGE.out.bam_files, STAGE.out.genome_bam_files, genome_bed)
             strandedness = BAM_STRANDEDNESS.out.strandedness
             paired_counting_bams = BAM_STRANDEDNESS.out.counting_bams
-            ch_versions = ch_versions.mix(BAM_STRANDEDNESS.out.versions)
             ch_published = ch_published.mix(pub(BAM_STRANDEDNESS.out.logs, ch_root, 'RSeQC_Analyses/03_infer_experiment'))
         } else {
             strandedness = channel.value(convert_strandedness(params.strandedness))
