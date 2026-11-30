@@ -6,7 +6,7 @@
 
 ### Implementation Tools
 
-The current GeneLab RNAseq consensus processing pipelines (RCP) for eukaryotic organisms ([GL-DPPD-7101-G](https://github.com/nasa/GeneLab_Data_Processing/tree/master/RNAseq/Pipeline_GL-DPPD-7101_Versions/GL-DPPD-7101-G.md)) and prokaryotic organisms ([GL-DPPD-7115](https://github.com/nasa/GeneLab_Data_Processing/tree/master/RNAseq/Pipeline_GL-DPPD-7115_Versions/GL-DPPD-7115.md)) are implemented as a single [Nextflow](https://nextflow.io/) DSL2 workflow that utilizes [Singularity](https://docs.sylabs.io/guides/3.10/user-guide/introduction.html) to run all tools in containers. This workflow (NF_RCP) is run using the command line interface (CLI) of any unix-based system. While knowledge of creating workflows in Nextflow is not required to run the workflow as is, [the Nextflow documentation](https://nextflow.io/docs/latest/index.html) is a useful resource for users who want to modify and/or extend this workflow. See the [NF_RCP Workflow & Subworkflows](#nf_rcp-workflow--subworkflows) section below for more details on the NF_RCP workflow, including installation and execution information.
+The current GeneLab RNAseq consensus processing pipelines (RCP) for eukaryotic organisms ([GL-DPPD-7101-G](https://github.com/nasa/GeneLab_Data_Processing/tree/master/RNAseq/Pipeline_GL-DPPD-7101_Versions/GL-DPPD-7101-G.md)) and prokaryotic organisms ([GL-DPPD-7115](https://github.com/nasa/GeneLab_Data_Processing/tree/master/RNAseq/Pipeline_GL-DPPD-7115_Versions/GL-DPPD-7115.md)) are implemented as a single [Nextflow](https://nextflow.io/) DSL2 workflow that utilizes [Singularity](https://docs.sylabs.io/guides/3.10/user-guide/introduction.html) containers, [Docker](https://docs.docker.com/get-started/) containers, or [Conda](https://docs.conda.io/en/latest/) environments to install and run tools. This workflow (NF_RCP) is run using the command line interface (CLI) of any unix-based system. While knowledge of creating workflows in Nextflow is not required to run the workflow as is, [the Nextflow documentation](https://nextflow.io/docs/latest/index.html) is a useful resource for users who want to modify and/or extend this workflow. See the [NF_RCP Workflow & Subworkflows](#nf_rcp-workflow--subworkflows) section below for more details on the NF_RCP workflow, including installation and execution information.
 
 For datasets that include ERCC spike-ins, ERCC analysis is implemented as an automated step using a [Jupyter](https://jupyter.org) notebook in the workflow container. See the [ERCC Analysis Workflow](#ercc-analysis-workflow) section below for more information.
 
@@ -80,8 +80,8 @@ Below is a description of each subworkflow and the additional output files gener
 ---
 ## Utilizing the Workflow
 
-1. [Install Nextflow and Singularity](#1-install-nextflow-and-singularity)  
-   1a. [Install Nextflow](#1a-install-nextflow)  
+1. [Install Nextflow, Singularity, and Conda](#1-install-nextflow-singularity-and-conda)\
+   1a. [Install Nextflow and Conda](#1a-install-nextflow-and-conda)\
    1b. [Install Singularity](#1b-install-singularity)
 2. [Download the Workflow Files](#2-download-the-workflow-files)  
 3. [Fetch Singularity Images](#3-fetch-singularity-images)  
@@ -98,20 +98,25 @@ Below is a description of each subworkflow and the additional output files gener
 
 ---
 
-### 1. Install Nextflow and Singularity
+### 1. Install Nextflow, Singularity, and Conda
 
-#### 1a. Install Nextflow
+#### 1a. Install Nextflow and Conda
 
 Nextflow can be installed either through [Anaconda](https://anaconda.org/bioconda/nextflow) or as documented on the [Nextflow documentation page](https://www.nextflow.io/docs/latest/getstarted.html).
 
 > [!NOTE] 
-> If you want to install Anaconda, we recommend installing a Miniforge version appropriate for your system, as documented on the [conda-forge website](https://conda-forge.org/download/), where you can find basic binaries for most systems. More detailed miniforge documentation is available in the [miniforge github repository](https://github.com/conda-forge/miniforge).
+> If you want to install Conda, we recommend installing a Miniforge version appropriate for your system, as documented on the [conda-forge website](https://conda-forge.org/download/), where you can find basic binaries for most systems. More detailed miniforge documentation is available in the [miniforge github repository](https://github.com/conda-forge/miniforge).
 > 
 > Once conda is installed on your system, you can install the latest version of Nextflow by running the following commands:
 > 
 > ```bash
 > conda install -c bioconda nextflow
 > nextflow self-update
+> ```
+>
+> You may also install [Mamba](https://mamba.readthedocs.io/en/latest/index.html) to use the `mamba` profile:
+> ```bash
+> conda install -c conda-forge mamba
 > ```
 
 <br>
@@ -147,6 +152,8 @@ unzip NF_RCP_2.1.1.zip
 ---
 
 ### 3. Fetch Singularity Images
+
+This step applies to the `singularity` profile; Conda environments are created at runtime.
 
 Although Nextflow can fetch Singularity images from a url, doing so may cause issues as detailed [here](https://github.com/nextflow-io/nextflow/issues/1210).
 
@@ -254,7 +261,17 @@ nextflow run NF_RCP_2.1.1/main.nf \
 
 * `NF_RCP_2.1.1/main.nf` - Instructs Nextflow to run the NF_RCP workflow 
 
-* `-profile` - Specifies the configuration profile(s) to load, `singularity` instructs Nextflow to setup and use singularity for all software called in the workflow; use `local` for local execution ([local.config](workflow_code/conf/local.config)) or `slurm` for SLURM cluster execution ([slurm.config](workflow_code/conf/slurm.config)) or `pbspro` for PBS Pro cluster execution ([pbspro.config](workflow_code/conf/pbspro.config))
+* `-profile` - Specifies the configuration profile(s) to load, separated by commas.
+  * Software environment profile options (choose one):
+    * `singularity` - use Singularity container environments.
+    * `docker` - use Docker container environments.
+    * `podman` - use Podman container environments.
+    * `conda` - use Conda environments via the Conda package manager. By default, Nextflow creates environments at runtime using the YAML files in [workflow_code/envs](workflow_code/envs/). Use the `--conda_*` workflow parameters for existing environment paths, or set `conda.cacheDir` in [nextflow.config](workflow_code/nextflow.config) for a centralized environment cache.
+    * `mamba` - use Conda environments via the Mamba package manager.
+  * Executor profile options (combine with a software environment profile, for example `-profile local,conda`):
+    * `local` - run locally using [local.config](workflow_code/conf/local.config).
+    * `slurm` - run with Slurm using [slurm.config](workflow_code/conf/slurm.config).
+    * `pbspro` - run with PBS Pro using [pbspro.config](workflow_code/conf/pbspro.config).
 > [!NOTE]
 > The output directory will be named GLDS-# when using a OSD or GLDS accession as input, or results when running the workflow with only a runsheet as input.
 

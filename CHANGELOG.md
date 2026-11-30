@@ -9,10 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Integrate Conda installation and profile guidance into the main RNA-seq README, following NASA Amplicon documentation.
+
 - Follow the split Amplicon configuration pattern with Conda/Mamba profiles and optional per-tool environment paths.
 
 - Add a Conda profile and per-tool environments created by Nextflow.
-
 - Support UCSC 469 on Linux and native UCSC 482 on macOS, validated with synthetic output comparisons.
 
 ### Fixed
