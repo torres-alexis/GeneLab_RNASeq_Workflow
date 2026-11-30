@@ -461,6 +461,7 @@ workflow RNASEQ {
 
             if ( microbes ) {
                 BUILD_BOWTIE2_INDEX( derived_store_path, organism_sci, reference_source, reference_version, genome_references, ch_meta )
+                ch_versions = ch_versions.mix(BUILD_BOWTIE2_INDEX.out.versions)
                 ALIGN_BOWTIE2( trimmed_reads, BUILD_BOWTIE2_INDEX.out.index_dir.first() )
                 SAM_TO_BAM( ALIGN_BOWTIE2.out.sam )
                 SORT_AND_INDEX_BAM( SAM_TO_BAM.out.bam )
@@ -478,6 +479,7 @@ workflow RNASEQ {
                     .mix( pub_mqc(ALIGN_MULTIQC.out, ch_root, '02-Bowtie2_Alignment/MultiQC_Reports') )
             } else {
                 BUILD_STAR_INDEX( derived_store_path, organism_sci, reference_source, reference_version, genome_references, ch_meta, max_read_length )
+                ch_versions = ch_versions.mix(BUILD_STAR_INDEX.out.versions)
                 ALIGN_STAR( trimmed_reads, BUILD_STAR_INDEX.out.index_dir.first() )
                 SORT_AND_INDEX_BAM( ALIGN_STAR.out.bam )
                 ALIGN_MULTIQC( samples_txt, ALIGN_STAR.out.alignment_logs | collect, ch_multiqc_config, "align_")
@@ -563,6 +565,7 @@ workflow RNASEQ {
 
                 def tx_bam = ep == 'bam_files' ? (strandedness_set() ? STAGE.out.bam_files : paired_counting_bams) : bam_to_transcriptome
                 BUILD_RSEM_INDEX( derived_store_path, organism_sci, reference_source, reference_version, genome_references, ch_meta )
+                ch_versions = ch_versions.mix(BUILD_RSEM_INDEX.out.versions)
                 COUNT_ALIGNED( tx_bam, BUILD_RSEM_INDEX.out.index_dir.first(), strandedness )
                 genes_results = COUNT_ALIGNED.out.genes_results
                 rsem_counts = COUNT_ALIGNED.out.counts | map { row -> row[1] } | collect
