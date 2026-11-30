@@ -161,6 +161,7 @@ def pub_dge(dge, root, side_tables=true) {
     def published = pub(normalized, root, '04-DESeq2_NormCounts')
         .mix(pub(dge.vst_norm_counts, root, '04-DESeq2_NormCounts'))
         .mix(pub(dge.dge_table, root, '05-DESeq2_DGE'))
+        .mix(pub(dge.skipped, root, '05-DESeq2_DGE'))
     if (side_tables) {
         published = published
             .mix(pub(dge.contrasts, root, '05-DESeq2_DGE'))
@@ -386,6 +387,7 @@ workflow RNASEQ {
         channel.empty() | set { trimmed_fq_reports }
         channel.empty() | set { dge_table }
         channel.empty() | set { dge_table_rrnarm }
+        channel.empty() | set { dge_skipped }
         channel.empty() | set { counts_rrnarm }
         channel.empty() | set { norm_counts }
         channel.empty() | set { qc_counts }
@@ -674,6 +676,7 @@ workflow RNASEQ {
             dge_table = DGE_DESEQ2.out.dge_table
             dge_table_rrnarm = DGE_DESEQ2_RRNA_RM.out.dge_table
             norm_counts = DGE_DESEQ2.out.norm_counts
+            dge_skipped = DGE_DESEQ2.out.skipped.mix(DGE_DESEQ2_RRNA_RM.out.skipped).toList()
             ch_versions = ch_versions.mix(DGE_DESEQ2.out.versions)
             ch_published = ch_published
                 .mix( pub_dge(DGE_DESEQ2.out, ch_root) )
@@ -788,9 +791,10 @@ workflow RNASEQ {
                 ch_outdir,
                 ch_meta,
                 dge_runsheet,
-                dge_table | collect,
-                dge_table_rrnarm | collect,
-                SPLIT_ORGANISM_PART_RUNSHEETS.out.stratify_by.map { f -> f.text.trim() }
+                dge_table | toList,
+                dge_table_rrnarm | toList,
+                SPLIT_ORGANISM_PART_RUNSHEETS.out.stratify_by.map { f -> f.text.trim() },
+                dge_skipped
             )
             vv_logs = vv_logs.mix(VV_DGE_DESEQ2.out.log)
             ch_versions = ch_versions.mix(VV_DGE_DESEQ2.out.versions)

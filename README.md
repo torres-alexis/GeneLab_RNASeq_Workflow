@@ -334,6 +334,8 @@ nextflow run NF_RCP_2.1.1/main.nf \
 * `--dge_parallel_config` - DESeq2 backend: `serial`, `multicore` or `snow` (socket workers) (type: string, default: "serial")
 * `--dge_parallel_cores` - CPUs requested for DESeq2 processes if `dge_parallel_config` is `multicore` or `snow` (type: integer, default: 4)
 
+When fewer than two groups remain after sample filtering and organism-part splitting, that subset retains its available count tables and QC outputs but skips DESeq2 normalization, VST, and differential expression. The workflow publishes a `DGE_skipped*.tsv` reason file in `05-DESeq2_DGE`; validation records the skip as YELLOW. Other subsets with at least two groups continue normally. This does not enable differential testing without biological replication.
+
 * **DGE Filtering Parameters** - Options for filtering genes prior to DGE analysis:
 
   * `--dge_filter_method` - Method for filtering genes based on raw counts prior to differential expression analysis (type: string, default: "sum_threshold"):

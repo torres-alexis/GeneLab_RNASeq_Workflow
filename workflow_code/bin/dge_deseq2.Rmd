@@ -93,7 +93,7 @@ compare_csv_from_runsheet <- function(runsheet_path) {
     df <- read.csv(runsheet_path)
     factors <- df %>%
         select(matches("Factor.Value", ignore.case = TRUE)) %>%
-        rename_with(~ paste0("factor_", seq_along(.)))
+        rename_with(~ paste0("factor_", seq_along(.), recycle0 = TRUE))
     
     # Check if both Source.Name and Has.Tech.Reps columns exist
     if ("Source.Name" %in% colnames(df) && "Has.Tech.Reps" %in% colnames(df)) {
@@ -123,7 +123,9 @@ rownames(study) <- compare_csv$Sample.Name
 
 ```{r study_df-to-group_df}
 ##### Format groups and indicate the group that each sample belongs to #####
-group <- if (ncol(study) >= 2) {
+group <- if (ncol(study) == 0) {
+    rep("all", nrow(study))
+} else if (ncol(study) >= 2) {
     apply(study, 1, paste, collapse = " & ")
 } else {
     study[[1]]
@@ -131,6 +133,27 @@ group <- if (ncol(study) >= 2) {
 group_names <- paste0("(", group, ")")
 group <- sub("^BLOCKER_", "", make.names(paste0("BLOCKER_", group)))
 names(group) <- group_names
+```
+
+```{r check-dge-groups}
+group_count <- length(unique(names(group)))
+if (group_count < 2) {
+    reason <- "Fewer than two groups; count normalization and differential expression analysis were skipped."
+    write.table(
+        data.frame(
+            output_label = params$output_filename_label,
+            sample_count = nrow(study),
+            group_count = group_count,
+            reason = reason
+        ),
+        file = file.path(params$output_directory,
+                         paste0("DGE_skipped", params$output_filename_label,
+                                params$output_filename_suffix, ".tsv")),
+        sep = "\t", row.names = FALSE, quote = FALSE
+    )
+    cat(reason, "\n")
+    knitr::knit_exit()
+}
 ```
 
 ```{r group_df-to-contrasts_df}

@@ -170,6 +170,7 @@ process VV_DGE_DESEQ2 {
     path(dge_table) // annotated dge table
     path(dge_table_rrnarm) // (rrna rm) annotated dge table
     val(stratify_by)
+    path(dge_skipped)
 
   output:
     path("VV_log.csv"), optional: params.skip_vv, emit: log
@@ -180,9 +181,10 @@ process VV_DGE_DESEQ2 {
   def mode_params = params.mode == "microbes" ? "--mode microbes" : ""
   def assay_suffix_arg = params.assay_suffix ? "--assay_suffix ${params.assay_suffix}" : ""
   def stratify_arg = stratify_by ? "--stratify_by '${stratify_by}'" : ""
+  def skipped_arg = dge_skipped ? "--dge-skipped ${dge_skipped}" : ""
   """
   if ${ !params.skip_vv } ; then
-    vv_dge_deseq2.py --runsheet ${runsheet} --outdir ${publishdir} ${assay_suffix_arg} ${mode_params} ${stratify_arg}
+    vv_dge_deseq2.py --runsheet ${runsheet} --outdir ${publishdir} ${assay_suffix_arg} ${mode_params} ${stratify_arg} ${skipped_arg}
   fi
 
   echo '"${task.process}":' > versions.yml

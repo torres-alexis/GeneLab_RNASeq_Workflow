@@ -12,11 +12,12 @@ process DGE_DESEQ2 {
     output:
         tuple path("Normalized_Counts${output_label}${params.assay_suffix}.csv"),
               path(params.mode == "microbes" ? "FeatureCounts_Unnormalized_Counts${output_label}${params.assay_suffix}.csv" :
-                   "RSEM_Unnormalized_Counts${output_label}${params.assay_suffix}.csv"), emit: norm_counts
+                   "RSEM_Unnormalized_Counts${output_label}${params.assay_suffix}.csv"), optional: true, emit: norm_counts
         path("contrasts${output_label}${params.assay_suffix}.csv"), emit: contrasts, optional: true
         path("SampleTable${output_label}${params.assay_suffix}.csv"), emit: sample_table, optional: true
-        path("differential_expression${output_label}${params.assay_suffix}.csv"), emit: dge_table
-        path("VST_Counts${output_label}${params.assay_suffix}.csv"), emit: vst_norm_counts
+        path("differential_expression${output_label}${params.assay_suffix}.csv"), optional: true, emit: dge_table
+        path("VST_Counts${output_label}${params.assay_suffix}.csv"), optional: true, emit: vst_norm_counts
+        path("DGE_skipped${output_label}${params.assay_suffix}.tsv"), optional: true, emit: skipped
         path("versions2.txt"), emit: versions
 
     script:
@@ -71,6 +72,13 @@ process DGE_DESEQ2 {
                 dge_filter_min_samples_threshold = ${params.dge_filter_min_samples_threshold},
                 dge_filter_count_per_sample_threshold = ${params.dge_filter_count_per_sample_threshold}
             ))"
+
+        if [[ ! -f "DGE_skipped${output_label}${params.assay_suffix}.tsv" ]]; then
+            test -s "Normalized_Counts${output_label}${params.assay_suffix}.csv"
+            test -s "${params.mode == 'microbes' ? 'FeatureCounts' : 'RSEM'}_Unnormalized_Counts${output_label}${params.assay_suffix}.csv"
+            test -s "VST_Counts${output_label}${params.assay_suffix}.csv"
+            test -s "differential_expression${output_label}${params.assay_suffix}.csv"
+        fi
 
         Rscript -e "versions <- c();
                     versions['R'] <- gsub(' .*', '', gsub('R version ', '', R.version\\\$version.string));

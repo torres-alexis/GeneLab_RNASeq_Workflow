@@ -14,6 +14,8 @@ import itertools
 import numpy as np
 import re
 
+from dge_status import read_dge_skips
+
 def safe_str_conversion(df, factor_columns):
     """Convert factor columns to strings to handle None/NaN values."""
     df = df.copy()  # Avoid SettingWithCopyWarning
@@ -2572,7 +2574,9 @@ def main():
     parser.add_argument("--stratify_by", default="", help="Factor that splits DGE (e.g. 'organism part')")
     parser.add_argument("--mode", default="default", choices=["default", "microbes"], 
                        help="Processing mode: 'default' for RSEM or 'microbes' for FeatureCounts")
+    parser.add_argument("--dge-skipped", nargs="+", default=[], help="Skip records emitted by the DGE tasks")
     args = parser.parse_args()
+    skipped = read_dge_skips(args.dge_skipped)
     
     # Initialize the VV log
     vv_log_path = initialize_vv_log()
@@ -2584,8 +2588,38 @@ def main():
     all_checks_passed = True
     check_results = {}
     
+    for label, record in skipped.items():
+        stratum = label.removesuffix("_rRNArm").removeprefix("_")
+        if stratum not in stratified_paths:
+            raise ValueError(f"DGE skip label does not match the runsheet subsets: {label!r}")
+        suffix = label + args.assay_suffix
+        stale = [
+            Path(args.outdir) / directory / f"{prefix}{suffix}.csv"
+            for directory, prefixes in [
+                ("04-DESeq2_NormCounts", ("Normalized_Counts", "VST_Counts")),
+                ("05-DESeq2_DGE", ("differential_expression", "SampleTable", "contrasts")),
+            ]
+            for prefix in prefixes
+            if (Path(args.outdir) / directory / f"{prefix}{suffix}.csv").exists()
+        ]
+        if stale:
+            all_checks_passed = False
+            log_check_result(
+                vv_log_path, f"dge{label}", "all", "stale_dge_outputs", "RED",
+                "DGE outputs exist for a skipped subset; review leftovers from a previous run.",
+                "; ".join(str(path) for path in stale)
+            )
+        log_check_result(
+            vv_log_path, f"dge{label}", "all", "dge_skipped", "YELLOW",
+            record["reason"],
+            f'Samples: {record["sample_count"]}; groups: {record["group_count"]}'
+        )
+
     # Run checks for each stratum
     for stratum, paths in stratified_paths.items():
+        label = f"_{stratum}" if stratum else ""
+        if label in skipped:
+            continue
         print(f"\n{'=' * 50}")
         if stratum:
             print(f"Running checks for stratum: {stratum}")
@@ -2854,13 +2888,14 @@ def main():
         print(f"\nStatus for {stratum if stratum else 'standard analysis'}: {'PASSED' if stratum_passed else 'FAILED'}")
     
     # Determine overall status
-    overall_status = "GREEN" if all_checks_passed else "RED"
+    overall_status = ("YELLOW" if skipped else "GREEN") if all_checks_passed else "RED"
     
     # Print the summary
     print_summary(check_results, vv_log_path, overall_status)
     
     print(f"\n{'=' * 50}")
-    print(f"Overall DGE validation status: {'PASSED' if all_checks_passed else 'FAILED'}")
+    status = ("COMPLETED WITH DGE SKIPS" if skipped else "PASSED") if all_checks_passed else "FAILED"
+    print(f"Overall DGE validation status: {status}")
     
     # Always return success (0) regardless of check results
     return 0
