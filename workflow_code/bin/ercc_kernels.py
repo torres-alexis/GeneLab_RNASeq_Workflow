@@ -193,6 +193,23 @@ def execute_notebook(nb_path, out_path, ctx, timeout=600):
     return err
 
 
+def write_software_versions():
+    from importlib.metadata import version
+    import platform
+
+    versions = {'Python': platform.python_version()}
+    for package in ['jupyter', 'jupyter_client', 'nbconvert', 'numpy', 'pandas', 'scipy', 'matplotlib', 'seaborn']:
+        versions[package] = version(package)
+    r_code = "cat(as.character(getRversion()), sapply(c('DESeq2','IRkernel','tidyverse','knitr'), function(p) as.character(packageVersion(p))), sep='\\t')"
+    r_versions = subprocess.check_output(['Rscript', '-e', r_code], text=True).strip().split('\t')
+    if len(r_versions) != 5:
+        raise ValueError('Unexpected R package-version output')
+    versions.update(zip(['R', 'DESeq2', 'IRkernel', 'tidyverse', 'knitr'], r_versions))
+    lines = ['"ERCC_ANALYSIS":']
+    lines.extend(f'    {json.dumps(name)}: {json.dumps(value)}' for name, value in versions.items())
+    Path('versions_ercc.yml').write_text('\n'.join(lines) + '\n')
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--accession", default="")
@@ -204,6 +221,7 @@ def main():
     p.add_argument("--ercc-table", default="")
     p.add_argument("--cell-timeout", type=int, default=600)
     args = p.parse_args()
+    write_software_versions()
 
     def _empty(v):
         return v if v not in ("", "[]", "null") else ""

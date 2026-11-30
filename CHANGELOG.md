@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Include ERCC Python and R package versions in the software report.
+
 - Read UCSC and RSEM versions from installed package metadata in both Conda environments and containers; report unknown if metadata is unavailable.
 
 - Preserve conflicting versions and repeated task records; publish task-level JSON provenance alongside the software table.

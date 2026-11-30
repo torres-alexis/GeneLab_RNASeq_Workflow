@@ -9,6 +9,7 @@ process ERCC_ANALYSIS {
         path("combined_ercc_analysis.ipynb")
 
     output:
+        path("versions_ercc.yml"), emit: versions
         path("ercc_kernels.log")
         path("ercc_inputs.txt")
         path("combined_ercc_analysis${params.assay_suffix}.ipynb"), optional: true, emit: notebook
