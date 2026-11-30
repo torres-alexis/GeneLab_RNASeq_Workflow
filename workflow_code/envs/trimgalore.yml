@@ -1,0 +1,9 @@
+name: rnaseq_trimgalore
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - trim-galore=0.6.10
+  - cutadapt=4.9
+  - pigz

@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] — 2.1.2
+
+### Added
+
+- Follow the split Amplicon configuration pattern with Conda/Mamba profiles and optional per-tool environment paths.
+
+- Add a Conda profile and per-tool environments created by Nextflow.
+
+- Support UCSC 469 on Linux and native UCSC 482 on macOS, validated with synthetic output comparisons.
+
+### Fixed
+
+- Include Click and tabulate in the core Conda environment so software-version reports can be generated.
+
 ## [2.1.1](https://github.com/nasa/GeneLab_RNASeq_Workflow/tree/v2.1.1) - 2026-11-13
 
 ### Added

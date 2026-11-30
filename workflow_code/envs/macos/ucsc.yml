@@ -1,0 +1,8 @@
+name: rnaseq_ucsc
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - ucsc-gtftogenepred=482
+  - ucsc-genepredtobed=482

@@ -13,3 +13,4 @@ dependencies:
     - bioconductor-deseq2=1.46.0
     - r-tidyverse==2.0.0 
     - r-knitr==1.49
+    - bioconductor-data-packages=20260207=hdfd78af_1
