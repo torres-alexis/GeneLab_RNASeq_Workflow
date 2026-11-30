@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Read UCSC and RSEM versions from installed package metadata in both Conda environments and containers; report unknown if metadata is unavailable.
+
 - Include Click and tabulate in the core Conda environment so software-version reports can be generated.
 
 ## [2.1.1](https://github.com/nasa/GeneLab_RNASeq_Workflow/tree/v2.1.1) - 2026-11-13
