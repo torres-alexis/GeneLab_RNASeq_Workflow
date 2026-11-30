@@ -808,6 +808,7 @@ workflow RNASEQ {
             | set { ch_final_software_versions }
         SOFTWARE_VERSIONS( ch_final_software_versions )
         ch_published = ch_published.mix( pub(SOFTWARE_VERSIONS.out.software_versions, ch_root, 'GeneLab') )
+        ch_published = ch_published.mix( pub(SOFTWARE_VERSIONS.out.provenance, ch_root, 'GeneLab') )
 
         if ( ep != 'dge_table' ) {
             GENERATE_PROTOCOL(
