@@ -163,9 +163,6 @@ def main(versions_json_path: Path, output_path: Path, assay: str = 'rnaseq', wor
 
     df = pd.DataFrame(results)
     if not df.empty:
-        # Create YAML dict before setting index (keep versions as strings)
-        versions_dict = {row["Program"]: row["Version"] for _, row in df.iterrows()}
-        
         # Now set index for markdown output
         df = df.set_index(keys="Program")
         
@@ -176,6 +173,7 @@ def main(versions_json_path: Path, output_path: Path, assay: str = 'rnaseq', wor
         unknown_software.sort()
         
         df = df.reindex(known_software + unknown_software)
+        versions_dict = df["Version"].to_dict()
 
         # Write outputs
         df.to_markdown(output_path, index=True)
