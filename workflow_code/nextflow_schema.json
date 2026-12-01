@@ -331,6 +331,8 @@
         },
         "truncate_to": {
           "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
           "description": "Only use the specified number of reads from each input file."
         },
         "use_dummy_gene_counts": {
