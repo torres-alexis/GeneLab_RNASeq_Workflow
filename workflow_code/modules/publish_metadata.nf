@@ -7,10 +7,10 @@ process PUBLISH_METADATA {
         path("metadata/*")
 
     script:
-        def copy_isa = isa_archive ? "cp -L '${isa_archive}' metadata/" : ''
+        def copy_isa = isa_archive ? "cp -L ${isa_archive} metadata/" : ''
         """
         mkdir -p metadata
-        cp -L '${runsheet}' metadata/
+        cp -L ${runsheet} metadata/
         ${copy_isa}
         """
 }

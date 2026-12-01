@@ -138,12 +138,14 @@ process TRUNCATE_RUNSHEET {
     path "${runsheet.baseName}_truncated.csv", emit: truncated_runsheet
 
     script:
+    def output_name = "${runsheet.baseName}_truncated.csv"
+    def quoted_output = "'" + output_name.replace("'", "'\"'\"'") + "'"
     """
-    head -n 1 ${runsheet} > ${runsheet.baseName}_truncated.csv
+    head -n 1 ${runsheet} > ${quoted_output}
     if [ ${limit} -gt 0 ]; then
-        tail -n +2 ${runsheet} | head -n ${limit} >> ${runsheet.baseName}_truncated.csv
+        tail -n +2 ${runsheet} | head -n ${limit} >> ${quoted_output}
     else
-        tail -n +2 ${runsheet} >> ${runsheet.baseName}_truncated.csv
+        tail -n +2 ${runsheet} >> ${quoted_output}
     fi
     """
 }
