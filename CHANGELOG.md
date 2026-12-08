@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Move Bowtie2 SAM-to-BAM conversion and unmapped-read filtering into `SAM_TO_BAM`.
 - Run FASTQ validation per file and raw/processed checksum generation in parallel.
 - Disable caching for checksum generation and assay-table updates so post-processing uses current outputs on resume.
+- Exclude FeatureCounts `.tsv.summary` files from assay-table entries and processed MD5 lists.
 - Update process resource allocations and walltimes. Leave local walltime unset and cap PBS Pro tasks at eight hours.
 - Enable scratch staging for Slurm and PBS Pro processes.
 - Update the `dp_tools` image to `1.3.8-slim`.
