@@ -56,6 +56,8 @@ def should_include(filepath, outdir):
         re.compile(r"_Unmapped\.out\.mate2$")
     ]
     basename = os.path.basename(filepath)
+    if re.search(r"(?:^|_)FeatureCounts.*\.tsv\.summary$", basename):
+        return False
     if any(pat.search(basename) for pat in star_keep_patterns):
         return True
     # If it's a STAR output but not in the keep list, filter it out

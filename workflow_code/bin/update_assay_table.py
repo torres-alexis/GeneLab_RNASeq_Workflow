@@ -1185,8 +1185,7 @@ def add_raw_counts_data_column(df, glds_prefix, assay_suffix, mode=""):
             # Microbes mode (FeatureCounts)
             # Create the feature counts file names - same for all samples
             feature_counts_files = [
-                f"{glds_prefix}FeatureCounts{assay_suffix}.tsv",
-                f"{glds_prefix}FeatureCounts{assay_suffix}.tsv.summary"
+                f"{glds_prefix}FeatureCounts{assay_suffix}.tsv"
             ]
             # Join the files with commas
             combined_files = ",".join(feature_counts_files)
@@ -1203,8 +1202,7 @@ def add_raw_counts_data_column(df, glds_prefix, assay_suffix, mode=""):
             # Microbes mode (FeatureCounts) - same for all samples
             feature_counts_files = [
                 f"{glds_prefix}FeatureCounts{assay_suffix}.tsv",
-                f"{glds_prefix}FeatureCounts_rRNArm{assay_suffix}.tsv",
-                f"{glds_prefix}FeatureCounts{assay_suffix}.tsv.summary"
+                f"{glds_prefix}FeatureCounts_rRNArm{assay_suffix}.tsv"
             ]
             # Join the files with commas
             combined_files = ",".join(feature_counts_files)
