@@ -3,8 +3,8 @@ process QUANTIFY_FEATURECOUNTS_GENES {
   // An R script that gets the number of non-zero genes per sample in a featureCounts output table
 
   input:
-    path("samples.txt")
-    path("03-FeatureCounts/*")
+    path(samples_txt)
+    path(counts)
     val(output_label)
 
   output:
@@ -13,7 +13,7 @@ process QUANTIFY_FEATURECOUNTS_GENES {
 
   script:
     """
-    Quantitate_non-zero_genes_per_sample_Featurecounts.R "${output_label}${params.assay_suffix}"
+    Quantitate_non-zero_genes_per_sample_Featurecounts.R ${samples_txt} ${counts} "${output_label}${params.assay_suffix}"
     """
 
 }

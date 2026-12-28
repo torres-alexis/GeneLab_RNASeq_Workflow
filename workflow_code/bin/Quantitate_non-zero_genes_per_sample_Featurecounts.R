@@ -12,7 +12,9 @@ suppressPackageStartupMessages({
 
 # Get command line arguments
 args <- commandArgs(trailingOnly = TRUE)
-output_suffix <- if (length(args) > 0) args[1] else ""
+samples <- readLines(args[1])
+fc_file <- args[2]
+output_suffix <- args[3]
 
 # Log function
 log_message <- function(message) {
@@ -21,16 +23,12 @@ log_message <- function(message) {
 
 log_message("Starting featurecounts_genes_per_sample.R script")
 
-# Find the FeatureCounts output file
-fc_file <- file.path("03-FeatureCounts", paste0("FeatureCounts", output_suffix, ".tsv"))
 if (!file.exists(fc_file)) {
   stop("Missing FeatureCounts file: ", fc_file)
 }
 log_message(paste("Using FeatureCounts file:", fc_file))
 
-# Read sample names
-samples <- readLines("samples.txt")
-log_message(paste("Found", length(samples), "samples in samples.txt"))
+log_message(paste("Found", length(samples), "samples in", args[1]))
 
 # Read FeatureCounts data, skipping the first line which contains command info
 log_message("Reading FeatureCounts data...")
@@ -64,10 +62,10 @@ colnames(data) <- gsub("\\.bam$", "", colnames(data))
 log_message("Column names after cleaning:")
 log_message(paste(colnames(data), collapse = ", "))
 
-# Verify all samples are present in the data and order columns to samples.txt
+# Verify all samples are present in the data and order columns to match the sample list
 reordering <- match(samples, colnames(data))
 if (anyNA(reordering)) {
-  stop("Samples from samples.txt are not in the count table: ",
+  stop("Samples from ", args[1], " are not in the count table: ",
        paste(samples[is.na(reordering)], collapse = ", "))
 }
 counts <- data[, reordering, drop = FALSE]

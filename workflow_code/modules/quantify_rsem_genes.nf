@@ -3,8 +3,8 @@ process QUANTIFY_RSEM_GENES {
   // tag "Dataset-wide"
 
   input:
-    path("samples.txt")
-    path("03-RSEM_Counts/*")
+    path(samples_txt)
+    path(genes_results)
     val(output_label)
 
   output:
@@ -12,7 +12,7 @@ process QUANTIFY_RSEM_GENES {
 
   script:
     """
-    Quantitate_non-zero_genes_per_sample_RSEM.R "${params.assay_suffix}" "${output_label}"
+    Quantitate_non-zero_genes_per_sample_RSEM.R ${samples_txt} "${params.assay_suffix}" "${output_label}" ${genes_results}
     """
 
 }
