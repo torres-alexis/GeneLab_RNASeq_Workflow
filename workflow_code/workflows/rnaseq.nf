@@ -22,6 +22,7 @@ include { BUILD_RSEM_INDEX } from '../modules/build_rsem_index.nf'
 include { QUANTIFY_STAR_GENES } from '../modules/quantify_star_genes.nf'
 include { COUNT_ALIGNED } from '../modules/count_aligned.nf'
 include { QUANTIFY_RSEM_GENES } from '../modules/quantify_rsem_genes.nf'
+include { QUANTIFY_RSEM_GENES as QUANTIFY_RSEM_GENES_RRNA_RM } from '../modules/quantify_rsem_genes.nf'
 
 include { BUILD_BOWTIE2_INDEX } from '../modules/build_bowtie2_index.nf'
 include { ALIGN_BOWTIE2 } from '../modules/align_bowtie2.nf'
@@ -29,6 +30,7 @@ include { SAM_TO_BAM } from '../modules/sam_to_bam.nf'
 include { GET_GTF_FEATURES } from '../modules/get_gtf_features.nf'
 include { FEATURECOUNTS } from '../modules/featurecounts.nf'
 include { QUANTIFY_FEATURECOUNTS_GENES } from '../modules/quantify_featurecounts_genes.nf'
+include { QUANTIFY_FEATURECOUNTS_GENES as QUANTIFY_FEATURECOUNTS_GENES_RRNA_RM } from '../modules/quantify_featurecounts_genes.nf'
 
 include { SORT_AND_INDEX_BAM } from '../modules/sort_and_index_bam.nf'
 
@@ -40,8 +42,6 @@ include { EXTRACT_RRNA } from '../modules/extract_rrna.nf'
 include { REMOVE_RRNA } from '../modules/remove_rrna.nf'
 include { REMOVE_RRNA_FEATURECOUNTS } from '../modules/remove_rrna_featurecounts.nf'
 include { REMOVE_RRNA_COUNTS_TABLE } from '../modules/remove_rrna_counts_table.nf'
-include { REMOVE_RRNA_COUNTS_TABLE as REMOVE_RRNA_RSEM_TABLE } from '../modules/remove_rrna_counts_table.nf'
-include { REMOVE_RRNA_COUNTS_TABLE as REMOVE_RRNA_FC_TABLE } from '../modules/remove_rrna_counts_table.nf'
 include { DGE_DESEQ2 } from '../modules/dge_deseq2.nf'
 include { DGE_DESEQ2 as DGE_DESEQ2_RRNA_RM } from '../modules/dge_deseq2.nf'
 include { SPLIT_ORGANISM_PART_RUNSHEETS } from '../modules/split_organism_part_runsheets.nf'
@@ -556,8 +556,6 @@ workflow RNASEQ {
         if ( !microbes && ep in ['raw_reads', 'trimmed_reads', 'bam_files', 'genes_results'] ) {
             if ( ep == 'genes_results' ) {
                 genes_results = STAGE.out.genes_results
-                rsem_counts = genes_results | map { row -> row[1] } | collect
-                QUANTIFY_RSEM_GENES( samples_txt, rsem_counts )
             } else {
                 if ( ep in ['raw_reads', 'trimmed_reads'] ) {
                     QUANTIFY_STAR_GENES( samples_txt, reads_per_gene | toSortedList, strandedness )
@@ -569,10 +567,9 @@ workflow RNASEQ {
                 BUILD_RSEM_INDEX( derived_store_path, organism_sci, reference_source, reference_version, genome_references, ch_meta )
                 COUNT_ALIGNED( tx_bam, BUILD_RSEM_INDEX.out.index_dir.first(), strandedness )
                 genes_results = COUNT_ALIGNED.out.genes_results
-                rsem_counts = COUNT_ALIGNED.out.counts | map { row -> row[1] } | collect
-                QUANTIFY_RSEM_GENES( samples_txt, rsem_counts )
+                def rsem_mqc_inputs = COUNT_ALIGNED.out.counts.map { _meta, files -> files }.collect()
 
-                COUNT_MULTIQC( samples_txt, rsem_counts, ch_multiqc_config, "RSEM_count_")
+                COUNT_MULTIQC( samples_txt, rsem_mqc_inputs, ch_multiqc_config, "RSEM_count_")
                 count_mqc_data = COUNT_MULTIQC.out.data
                 count_mqc_zip = COUNT_MULTIQC.out.zipped_data
                 ch_versions = ch_versions.mix(COUNT_ALIGNED.out.versions).mix(COUNT_MULTIQC.out.versions)
@@ -580,6 +577,8 @@ workflow RNASEQ {
                     .mix( pub_by_meta(COUNT_ALIGNED.out.counts, ch_root, '03-RSEM_Counts') )
                     .mix( pub_mqc(COUNT_MULTIQC.out, ch_root, '03-RSEM_Counts/MultiQC_Reports') )
             }
+            def rsem_gene_files = genes_results.map { _meta, f -> f }.collect()
+            QUANTIFY_RSEM_GENES( samples_txt, rsem_gene_files, "" )
             rsem_publishables = QUANTIFY_RSEM_GENES.out.publishables
             ch_published = ch_published.mix( pub(QUANTIFY_RSEM_GENES.out.publishables, ch_root, '03-RSEM_Counts') )
             qc_counts = QUANTIFY_RSEM_GENES.out.publishables
@@ -591,7 +590,7 @@ workflow RNASEQ {
             GET_GTF_FEATURES( genome_references )
             gtf_features = GET_GTF_FEATURES.out.gtf_features.map { f -> f.text.trim() }
             FEATURECOUNTS( ch_meta, genome_references, gtf_features, strandedness, bam_list )
-            QUANTIFY_FEATURECOUNTS_GENES( samples_txt, FEATURECOUNTS.out.counts )
+            QUANTIFY_FEATURECOUNTS_GENES( samples_txt, FEATURECOUNTS.out.counts, "" )
             qc_counts = QUANTIFY_FEATURECOUNTS_GENES.out.unnorm_counts
             COUNT_MULTIQC( samples_txt, FEATURECOUNTS.out.summary | collect, ch_multiqc_config, "FeatureCounts_")
 
@@ -659,19 +658,21 @@ workflow RNASEQ {
                 REMOVE_RRNA_FEATURECOUNTS( counts, EXTRACT_RRNA.out.rrna_ids )
                 counts_rrnarm = REMOVE_RRNA_FEATURECOUNTS.out.counts_rrnarm
                 DGE_DESEQ2_RRNA_RM( dge_input(ch_dge_jobs, ch_meta, gene_annotations, counts_rrnarm, true), dge_rmd )
-                REMOVE_RRNA_FC_TABLE(QUANTIFY_FEATURECOUNTS_GENES.out.unnorm_counts, EXTRACT_RRNA.out.rrna_ids)
+                QUANTIFY_FEATURECOUNTS_GENES_RRNA_RM( samples_txt, counts_rrnarm, "_rRNArm" )
                 ch_published = ch_published
                     .mix( pub(REMOVE_RRNA_FEATURECOUNTS.out.counts_rrnarm, ch_root, '03-FeatureCounts') )
-                    .mix( pub(REMOVE_RRNA_FC_TABLE.out.counts_rrnarm, ch_root, '03-FeatureCounts') )
+                    .mix( pub(QUANTIFY_FEATURECOUNTS_GENES_RRNA_RM.out.unnorm_counts, ch_root, '03-FeatureCounts') )
             } else {
                 DGE_DESEQ2( dge_input(ch_dge_jobs, ch_meta, gene_annotations, genes_results.map { row -> row[1] } | collect, false), dge_rmd )
                 REMOVE_RRNA( EXTRACT_RRNA.out.rrna_ids, genes_results )
                 counts_rrnarm = REMOVE_RRNA.out.genes_results_rrnarm.map { _m, f -> f } | toSortedList
                 DGE_DESEQ2_RRNA_RM( dge_input(ch_dge_jobs, ch_meta, gene_annotations, counts_rrnarm, true), dge_rmd )
-                REMOVE_RRNA_RSEM_TABLE(QUANTIFY_RSEM_GENES.out.publishables.map { unnorm, _nz -> unnorm }, EXTRACT_RRNA.out.rrna_ids)
+                QUANTIFY_RSEM_GENES_RRNA_RM( samples_txt, counts_rrnarm, "_rRNArm" )
+                def rsem_rrnarm_table = QUANTIFY_RSEM_GENES_RRNA_RM.out.publishables.map { unnorm, _nz -> unnorm }
+                rsem_publishables = rsem_publishables.combine(rsem_rrnarm_table)
                 ch_published = ch_published
                     .mix( pub_by_meta(REMOVE_RRNA.out.genes_results_rrnarm, ch_root, '03-RSEM_Counts') )
-                    .mix( pub(REMOVE_RRNA_RSEM_TABLE.out.counts_rrnarm, ch_root, '03-RSEM_Counts') )
+                    .mix( pub(rsem_rrnarm_table, ch_root, '03-RSEM_Counts') )
             }
 
             dge_table = DGE_DESEQ2.out.dge_table
@@ -766,7 +767,7 @@ workflow RNASEQ {
                 runsheet_path,
                 count_mqc_zip,
                 counts_rrnarm,
-                rsem_publishables.combine(REMOVE_RRNA_RSEM_TABLE.out.counts_rrnarm)
+                rsem_publishables
             )
             vv_logs = vv_logs.mix(VV_RSEM_COUNTS.out.log)
             ch_versions = ch_versions.mix(VV_RSEM_COUNTS.out.versions)
@@ -779,7 +780,7 @@ workflow RNASEQ {
                 ch_meta,
                 runsheet_path,
                 count_mqc_zip,
-                counts_rrnarm.combine(REMOVE_RRNA_FC_TABLE.out.counts_rrnarm)
+                counts_rrnarm.combine(QUANTIFY_FEATURECOUNTS_GENES_RRNA_RM.out.unnorm_counts)
             )
             vv_logs = vv_logs.mix(VV_FEATURECOUNTS.out.log)
             ch_versions = ch_versions.mix(VV_FEATURECOUNTS.out.versions)

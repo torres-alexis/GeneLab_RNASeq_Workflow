@@ -4,7 +4,9 @@ library(tidyverse)
 
 # Get command line arguments
 args <- commandArgs(trailingOnly = TRUE)
-output_suffix <- if (length(args) > 0) args[1] else ""
+assay_suffix <- if (length(args) > 0) args[1] else ""
+output_label <- if (length(args) > 1) args[2] else ""
+output_suffix <- paste0(output_label, assay_suffix)
 
 #work_dir=""
 counts_dir="03-RSEM_Counts"
@@ -12,14 +14,17 @@ counts_dir="03-RSEM_Counts"
 #setwd(file.path(work_dir))
 
 ### Pull in sample names ###
-samples <- read.csv(Sys.glob("samples.txt"), header = FALSE, row.names = 1, stringsAsFactors = TRUE)
+samples <- readLines("samples.txt")
 
 ##### Import RSEM Gene Count Data
-files <- list.files(file.path(counts_dir),pattern = ".genes.results", full.names = TRUE)
-### reorder the genes.results files to match the ordering of the samples in the metadata file
-reordering <- sapply(rownames(samples), function(x)grep(paste0("03-RSEM_Counts/", x, output_suffix, ".genes.results$"), files, value=FALSE))
+files <- list.files(counts_dir, pattern = "\\.genes\\.results$", full.names = TRUE)
+expected <- paste0(samples, assay_suffix, output_label, ".genes.results")
+reordering <- match(expected, basename(files))
+if (anyNA(reordering)) {
+    stop("Missing RSEM files: ", paste(expected[is.na(reordering)], collapse = ", "))
+}
 files <- files[reordering]
-names(files) <- rownames(samples)
+names(files) <- samples
 txi.rsem <- tximport(files, type = "rsem", txIn = FALSE, txOut = FALSE)
 
 ##### Export unnormalized gene counts table

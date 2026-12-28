@@ -22,24 +22,15 @@ log_message <- function(message) {
 log_message("Starting featurecounts_genes_per_sample.R script")
 
 # Find the FeatureCounts output file
-fc_files <- list.files("03-FeatureCounts", pattern = "FeatureCounts.*\\.tsv$", full.names = TRUE)
-
-if (length(fc_files) == 0) {
-  stop("No FeatureCounts output file found in 03-FeatureCounts directory")
+fc_file <- file.path("03-FeatureCounts", paste0("FeatureCounts", output_suffix, ".tsv"))
+if (!file.exists(fc_file)) {
+  stop("Missing FeatureCounts file: ", fc_file)
 }
-
-# Use the first file if multiple files are found
-fc_file <- fc_files[1]
 log_message(paste("Using FeatureCounts file:", fc_file))
 
 # Read sample names
-if (file.exists("samples.txt")) {
-  samples <- readLines("samples.txt")
-  log_message(paste("Found", length(samples), "samples in samples.txt"))
-} else {
-  log_message("Warning: samples.txt not found. Will use column headers from count table.")
-  samples <- NULL
-}
+samples <- readLines("samples.txt")
+log_message(paste("Found", length(samples), "samples in samples.txt"))
 
 # Read FeatureCounts data, skipping the first line which contains command info
 log_message("Reading FeatureCounts data...")
@@ -74,15 +65,12 @@ log_message("Column names after cleaning:")
 log_message(paste(colnames(data), collapse = ", "))
 
 # Verify all samples are present in the data and order columns to samples.txt
-counts <- data
-if (!is.null(samples)) {
-  missing_samples <- samples[!samples %in% colnames(counts)]
-  if (length(missing_samples) > 0) {
-    stop(paste("Samples from samples.txt are not in the count table:",
-               paste(missing_samples, collapse = ", ")))
-  }
-  counts <- counts[, samples, drop = FALSE]
+reordering <- match(samples, colnames(data))
+if (anyNA(reordering)) {
+  stop("Samples from samples.txt are not in the count table: ",
+       paste(samples[is.na(reordering)], collapse = ", "))
 }
+counts <- data[, reordering, drop = FALSE]
 
 unnorm_file <- paste0("FeatureCounts_Unnormalized_Counts", output_suffix, ".csv")
 log_message(paste("Writing unnormalized counts to", unnorm_file))
@@ -90,7 +78,7 @@ write.csv(counts, file = unnorm_file)
 
 # Count number of genes with non-zero counts for each sample
 log_message("Counting number of genes with non-zero counts for each sample...")
-NumNonZeroGenes <- colSums(data > 0)
+NumNonZeroGenes <- colSums(counts > 0)
 NumNonZeroGenes <- data.frame(
   "Sample" = names(NumNonZeroGenes),
   "Number_of_genes_with_non_zero_counts" = NumNonZeroGenes,
