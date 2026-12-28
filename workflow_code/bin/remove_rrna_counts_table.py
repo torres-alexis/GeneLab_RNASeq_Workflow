@@ -29,7 +29,7 @@ def main():
         print(f"Example rRNA IDs: {list(rrna_genes)[:5]}")
     
     # Read counts table
-    counts_df = pd.read_csv(args.counts_table, index_col=0)
+    counts_df = pd.read_csv(args.counts_table, index_col=0, dtype=str, keep_default_na=False)
     original_genes = len(counts_df)
     print(f"Original counts table: {original_genes} genes")
     
